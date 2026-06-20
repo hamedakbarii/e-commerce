@@ -1,7 +1,11 @@
+import Blogs from "@/components/Blogs";
+import { Slider } from "@/components/Slider";
+
 export default function Home() {
   return (
-    <div className="h-screen w-full flex justify-center items-center">
-      <div>Main page (Ecommerce)</div>
+    <div className="w-full flex flex-col">
+      <Slider />
+      <Blogs />
     </div>
   );
 }
