@@ -6,18 +6,12 @@ import {
   FaSearch,
   FaEdit,
   FaTrash,
-  FaEnvelope,
   FaCalendar,
   FaUserPlus,
   FaUserCheck,
   FaUserTimes,
   FaPhone,
-  FaCrown,
-  FaUserShield,
   FaBan,
-  FaUpload,
-  FaCheckCircle,
-  FaUserCog,
   FaEye,
   FaDownload,
 } from "@/components/Icons";
@@ -151,7 +145,8 @@ export default function AdminUsers() {
       user.email.toLowerCase().includes(search.toLowerCase()) ||
       user.phone.includes(search);
     const matchesRole = filterRole === "all" || user.role === filterRole;
-    const matchesStatus = filterStatus === "all" || user.status === filterStatus;
+    const matchesStatus =
+      filterStatus === "all" || user.status === filterStatus;
     return matchesSearch && matchesRole && matchesStatus;
   });
 
@@ -183,7 +178,11 @@ export default function AdminUsers() {
       alert("لطفاً حداقل یک کاربر را انتخاب کنید");
       return;
     }
-    if (confirm(`آیا ${selectedUsers.length} کاربر انتخاب شده را ${action} می‌کنید؟`)) {
+    if (
+      confirm(
+        `آیا ${selectedUsers.length} کاربر انتخاب شده را ${action} می‌کنید؟`,
+      )
+    ) {
       console.log(`عملیات ${action} روی کاربران:`, selectedUsers);
       setSelectedUsers([]);
     }
@@ -232,7 +231,11 @@ export default function AdminUsers() {
           </p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <Button variant="outline" onClick={handleExportUsers} disabled={isLoading}>
+          <Button
+            variant="outline"
+            onClick={handleExportUsers}
+            disabled={isLoading}
+          >
             <FaDownload className="ml-2 h-4 w-4" />
             {isLoading ? "در حال دریافت..." : "خروجی Excel"}
           </Button>
@@ -430,7 +433,9 @@ export default function AdminUsers() {
                     <td className="p-3">
                       <div className="text-sm">
                         <p>سفارشات: {user.orders}</p>
-                        <p className="text-gray-500 text-xs">آخرین: {user.lastActive}</p>
+                        <p className="text-gray-500 text-xs">
+                          آخرین: {user.lastActive}
+                        </p>
                       </div>
                     </td>
                     <td className="p-3">
