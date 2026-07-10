@@ -63,6 +63,7 @@ export {
   FaUserShield,
   FaBan,
   FaUpload,
+  FaArrowRight,
   FaUndo,
 } from "react-icons/fa";
 export { FaCartShopping } from "react-icons/fa6";

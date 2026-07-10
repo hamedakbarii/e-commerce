@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
+import { formSchema } from "@/app/admin/products/schema";
 
-const API_URL = "http://apiashop.runasp.net/api";
+const API_URL = process.env.API_URL ?? "http://apiashop.runasp.net/api";
 
 export async function GET() {
   try {
@@ -19,5 +20,37 @@ export async function GET() {
       { error: "خطا در دریافت محصولات" },
       { status: 500 },
     );
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const validation = formSchema.safeParse(await request.json());
+
+    if (!validation.success) {
+      return NextResponse.json(
+        { error: "اطلاعات محصول معتبر نیست", issues: validation.error.issues },
+        { status: 400 },
+      );
+    }
+
+    const response = await fetch(`${API_URL}/product`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validation.data),
+    });
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: data?.message ?? "خطا در ساخت محصول", details: data },
+        { status: response.status },
+      );
+    }
+
+    return NextResponse.json(data, { status: response.status });
+  } catch (error) {
+    console.error("Error creating product:", error);
+    return NextResponse.json({ error: "خطا در ساخت محصول" }, { status: 500 });
   }
 }
