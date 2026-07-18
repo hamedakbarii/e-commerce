@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -15,6 +15,8 @@ import {
   FaTachometerAlt,
   FaTag,
 } from "@/components/Icons";
+import { accountService } from "@/services/accountService";
+import { useAuthStore } from "@/store/authStore";
 
 export default function AdminLayout({
   children,
@@ -24,6 +26,7 @@ export default function AdminLayout({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   // const [isMobile, setIsMobile] = useState(false);
   const pathname = usePathname();
+  const logout = useAuthStore((state) => state.logout);
 
   // useEffect(() => {
   //   const checkMobile = () => {
@@ -50,9 +53,13 @@ export default function AdminLayout({
     { name: "تنظیمات", href: "/admin/settings", icon: FaCog },
   ];
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.location.href = "/login";
+  const handleLogout = async () => {
+    try {
+      await accountService.logout();
+    } finally {
+      logout();
+      window.location.replace("/login");
+    }
   };
 
   return (

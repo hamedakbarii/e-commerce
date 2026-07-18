@@ -1,11 +1,5 @@
-import Blogs from "@/components/Blogs";
-import { Slider } from "@/components/Slider";
+import LandingPage from "@/components/LandingPage";
 
 export default function Home() {
-  return (
-    <div className="w-full flex flex-col">
-      <Slider />
-      <Blogs />
-    </div>
-  );
+  return <LandingPage />;
 }

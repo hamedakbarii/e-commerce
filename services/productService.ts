@@ -8,7 +8,6 @@ async function getErrorMessage(response: Response) {
 
 export const productService = {
   getProducts: async () => {
-    // حالا به جای API خارجی، به خودمون درخواست میدیم
     const response = await fetch("/api/product");
 
     if (!response.ok) {

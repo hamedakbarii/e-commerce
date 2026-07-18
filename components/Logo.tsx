@@ -1,18 +1,13 @@
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { ShoppingBag } from "lucide-react";
 
-const Logo = () => {
-  const router = useRouter();
-
+export default function Logo() {
   return (
-    <div
-      onClick={() => {
-        router.push("/");
-      }}
-      className="cursor-pointer"
-    >
-      Logo
-    </div>
+    <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="صفحه اصلی آشاپ">
+      <span className="flex size-9 items-center justify-center rounded-xl bg-blue-600 text-white shadow-lg shadow-blue-600/20">
+        <ShoppingBag className="size-5" />
+      </span>
+      <span className="text-xl font-black tracking-tight text-slate-900">آشاپ</span>
+    </Link>
   );
-};
-
-export default Logo;
+}
