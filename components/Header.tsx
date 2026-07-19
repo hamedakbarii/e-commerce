@@ -31,6 +31,18 @@ const Header = () => {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl" dir="rtl">
+      <div className="w-full bg-blue-600 text-white">
+        <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
+          <p className="font-bold">
+            ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
+            <span className="hidden font-normal text-blue-100 sm:inline"> · فرصت ویژه این هفته</span>
+          </p>
+          <Link href="/products" className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex">
+            مشاهده محصولات
+            <span aria-hidden>←</span>
+          </Link>
+        </div>
+      </div>
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
         <Logo />
 

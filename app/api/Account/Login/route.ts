@@ -12,14 +12,59 @@ function isRecord(value: unknown): value is JsonRecord {
 }
 
 function findToken(value: unknown): string | null {
-  if (typeof value === "string" && value.split(".").length === 3) return value;
+  if (typeof value === "string") {
+    const token = value.replace(/^Bearer\s+/i, "").trim();
+    return token.split(".").length === 3 ? token : null;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const token = findToken(item);
+      if (token) return token;
+    }
+    return null;
+  }
   if (!isRecord(value)) return null;
 
-  for (const key of ["token", "accessToken", "access_token", "jwt"]) {
-    if (typeof value[key] === "string" && value[key]) return value[key];
+  for (const key of [
+    "accessToken",
+    "access_token",
+    "token",
+    "jwtToken",
+    "jwt",
+    "bearerToken",
+  ]) {
+    const candidate = value[key];
+    const token =
+      typeof candidate === "string"
+        ? candidate.replace(/^Bearer\s+/i, "").trim()
+        : findToken(candidate);
+    if (token) return token;
   }
 
-  return findToken(value.data) ?? findToken(value.result);
+  for (const [key, child] of Object.entries(value)) {
+    if (key.toLowerCase().includes("refresh")) continue;
+    const token = findToken(child);
+    if (token) return token;
+  }
+
+  return null;
+}
+
+function findTokenInHeaders(response: Response) {
+  for (const header of ["authorization", "x-access-token", "x-auth-token"]) {
+    const value = response.headers.get(header);
+    if (value) {
+      const token = value.replace(/^Bearer\s+/i, "").trim();
+      if (token) return token;
+    }
+  }
+
+  const setCookie = response.headers.get("set-cookie");
+  const cookieToken = setCookie?.match(
+    /(?:access[_-]?token|auth[_-]?token|token)=([^;]+)/i,
+  )?.[1];
+
+  return cookieToken ? decodeURIComponent(cookieToken) : null;
 }
 
 function decodeJwtPayload(token: string): JsonRecord {
@@ -111,7 +156,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = findToken(data);
+    const token = findToken(data) ?? findTokenInHeaders(response);
     if (!token) {
       return NextResponse.json(
         { error: "توکن ورود در پاسخ سرور موجود نیست" },

@@ -18,6 +18,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import Blogs from "@/components/Blogs";
+import { Slider } from "@/components/Slider";
 
 interface Product {
   id: number;
@@ -75,59 +76,7 @@ export default function LandingPage() {
 
   return (
     <main className="overflow-hidden bg-[#fafafa] text-slate-900" dir="rtl">
-      <section className="mx-auto max-w-7xl px-4 pb-8 pt-5 sm:px-6 lg:px-8">
-        <div className="relative isolate min-h-[500px] overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-12 shadow-2xl shadow-blue-950/15 sm:px-12 lg:flex lg:items-center lg:px-16">
-          <div
-            className="absolute inset-0 -z-20 bg-cover bg-center opacity-35"
-            style={{ backgroundImage: "url('/images/banner/banner-2.jpg')" }}
-          />
-          <div className="absolute inset-0 -z-10 bg-linear-to-l from-slate-950 via-slate-950/90 to-blue-950/25" />
-          <div className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-blue-500/25 blur-3xl" />
-
-          <div className="max-w-2xl text-white">
-            <Badge className="mb-6 border border-white/15 bg-white/10 px-3 py-1.5 text-white backdrop-blur">
-              خرید هوشمند، انتخاب مطمئن
-            </Badge>
-            <h1 className="text-4xl font-black leading-[1.25] sm:text-5xl lg:text-6xl">
-              هر چیزی که می‌خواهی،
-              <span className="block text-blue-400">یک انتخاب بهتر نزدیک‌تر است.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-8 text-slate-300 sm:text-lg">
-              از تازه‌ترین کالاهای دیجیتال تا انتخاب‌های روزمره؛ با ضمانت اصالت،
-              ارسال سریع و پشتیبانی واقعی خرید کن.
-            </p>
-            <div className="mt-9 flex flex-wrap gap-3">
-              <Button asChild size="lg" className="h-12 bg-blue-500 px-6 text-white hover:bg-blue-600">
-                <Link href="/products">
-                  مشاهده محصولات
-                  <ArrowLeft />
-                </Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="h-12 border-white/25 bg-white/5 px-6 text-white hover:bg-white/15 hover:text-white"
-              >
-                <Link href="#categories">دسته‌بندی‌ها</Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="mt-12 grid grid-cols-3 gap-3 text-center text-white lg:absolute lg:bottom-10 lg:left-10 lg:mt-0 lg:w-[360px]">
-            {[
-              ["+۲۵۰۰", "کالای متنوع"],
-              ["+۱۸ هزار", "خریدار راضی"],
-              ["۷ روز", "ضمانت بازگشت"],
-            ].map(([value, label]) => (
-              <div key={label} className="rounded-2xl border border-white/10 bg-white/8 p-4 backdrop-blur-md">
-                <strong className="block text-lg">{value}</strong>
-                <span className="mt-1 block text-[11px] text-slate-300">{label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <Slider />
 
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-3 rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-3 sm:p-6">
