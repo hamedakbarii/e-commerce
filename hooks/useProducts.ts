@@ -9,6 +9,14 @@ export const useProducts = () => {
   });
 };
 
+export const useProduct = (id: number) => {
+  return useQuery({
+    queryKey: ["products", id],
+    queryFn: () => productService.getProduct(id),
+    enabled: Number.isInteger(id) && id > 0,
+  });
+};
+
 export const useCreateProduct = () => {
   const queryClient = useQueryClient();
 

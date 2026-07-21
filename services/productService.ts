@@ -16,6 +16,15 @@ export const productService = {
 
     return response.json();
   },
+  getProduct: async (id: number) => {
+    const response = await fetch(`/api/product/${id}`);
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    return response.json();
+  },
   createProduct: async (product: CreateProductPayload) => {
     const response = await fetch("/api/product", {
       method: "POST",
