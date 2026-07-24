@@ -65,6 +65,7 @@ export default function ContactForm() {
           placeholder="مثلاً علی رضایی"
           autoComplete="name"
           aria-invalid={Boolean(errors.name)}
+          className="h-11 rounded-xl border-rose-100 bg-[#fffafb] focus-visible:border-rose-400 focus-visible:ring-rose-100"
         />
         {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
       </div>
@@ -79,6 +80,7 @@ export default function ContactForm() {
           placeholder="0912... یا name@example.com"
           autoComplete="email"
           aria-invalid={Boolean(errors.contact)}
+          className="h-11 rounded-xl border-rose-100 bg-[#fffafb] focus-visible:border-rose-400 focus-visible:ring-rose-100"
         />
         {errors.contact && (
           <p className="text-xs text-red-600">{errors.contact}</p>
@@ -91,7 +93,7 @@ export default function ContactForm() {
           id="contact-subject"
           value={fields.subject}
           onChange={(event) => updateField("subject", event.target.value)}
-          className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="h-11 w-full rounded-xl border border-rose-100 bg-[#fffafb] px-3 text-sm outline-none transition focus-visible:border-rose-400 focus-visible:ring-3 focus-visible:ring-rose-100"
           aria-invalid={Boolean(errors.subject)}
         >
           <option value="">انتخاب موضوع</option>
@@ -113,7 +115,7 @@ export default function ContactForm() {
           value={fields.message}
           onChange={(event) => updateField("message", event.target.value)}
           placeholder="چطور می‌توانیم کمکتان کنیم؟"
-          className="min-h-36 resize-y"
+          className="min-h-36 resize-y rounded-xl border-rose-100 bg-[#fffafb] focus-visible:border-rose-400 focus-visible:ring-rose-100"
           aria-invalid={Boolean(errors.message)}
         />
         <div className="flex items-center justify-between gap-3">
@@ -127,7 +129,7 @@ export default function ContactForm() {
       </div>
 
       <div className="sm:col-span-2">
-        <Button type="submit" size="lg" className="h-12 w-full bg-blue-600 text-white hover:bg-blue-700 sm:w-auto sm:px-8">
+        <Button type="submit" size="lg" className="h-12 w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto sm:px-8">
           ارسال از طریق ایمیل <Send />
         </Button>
       </div>

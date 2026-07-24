@@ -1,6 +1,22 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import {
+  ChevronDown,
+  ChevronLeft,
+  Gift,
+  Heart,
+  Home,
+  Menu,
+  Package,
+  Shirt,
+  Smartphone,
+  Sparkles,
+  X,
+  Zap,
+} from "lucide-react";
 import Logo from "./Logo";
 import Searchbar from "./Searchbar";
 import {
@@ -15,10 +31,57 @@ import { useAuthStore } from "@/store/authStore";
 import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
 
+const megaMenuGroups = [
+  {
+    title: "کالای دیجیتال",
+    icon: Smartphone,
+    items: ["موبایل", "لپ‌تاپ", "هدفون و هندزفری", "اسپیکر", "ساعت هوشمند"],
+  },
+  {
+    title: "مد و پوشاک",
+    icon: Shirt,
+    items: ["پوشاک زنانه", "پوشاک مردانه", "کفش", "کیف", "ساعت و اکسسوری"],
+  },
+  {
+    title: "خانه و زندگی",
+    icon: Home,
+    items: ["لوازم خانه", "آشپزخانه", "دکوراسیون", "نظافت", "ابزار کاربردی"],
+  },
+  {
+    title: "زیبایی و سلامت",
+    icon: Sparkles,
+    items: ["مراقبت پوست", "مراقبت مو", "عطر و ادکلن", "آرایشی", "بهداشت شخصی"],
+  },
+];
+
+const navLinks = [
+  { label: "خانه", href: "/", icon: Home },
+  { label: "پیشنهادهای ویژه", href: "/products?sort=popular", icon: Zap },
+  { label: "پرفروش‌ترین‌ها", href: "/products?sort=best-selling", icon: Heart },
+  { label: "پکیج‌ها", href: "/products?type=package", icon: Package },
+  { label: "درباره ما", href: "/about-us" },
+  { label: "تماس با ما", href: "/contact-us" },
+];
+
+const categoryHref = (category: string) =>
+  `/products?category=${encodeURIComponent(category)}`;
+
 const Header = () => {
+  const pathname = usePathname();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
   const getTotalItems = useCartStore((state) => state.getTotalItems);
   const { isLoggedIn, logout, isAdmin } = useAuthStore();
   const totalItems = getTotalItems();
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return null;
+  }
+
+  const closeMobileMenu = () => {
+    setMobileMenuOpen(false);
+    setMobileCategoriesOpen(false);
+  };
 
   const handleLogout = async () => {
     try {
@@ -30,70 +93,161 @@ const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl" dir="rtl">
-      <div className="w-full bg-blue-600 text-white">
+    <header className="sticky top-0 z-40 border-b border-rose-100 bg-white" dir="rtl">
+      <div className="w-full bg-rose-600 text-white">
         <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
           <p className="font-bold">
             ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
-            <span className="hidden font-normal text-blue-100 sm:inline"> · فرصت ویژه این هفته</span>
+            <span className="hidden font-normal text-rose-100 sm:inline"> · فرصت ویژه این هفته</span>
           </p>
           <Link href="/products" className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex">
-            مشاهده محصولات
-            <span aria-hidden>←</span>
+            مشاهده محصولات <span aria-hidden>←</span>
           </Link>
         </div>
       </div>
-      <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-5 px-4 sm:px-6 lg:px-8">
+
+      <div className="mx-auto flex h-[74px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((current) => !current)}
+          className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-rose-100 text-slate-700 lg:hidden"
+          aria-label={mobileMenuOpen ? "بستن منو" : "باز کردن منو"}
+          aria-expanded={mobileMenuOpen}
+        >
+          {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+        </button>
+
         <Logo />
 
-        <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-600 lg:flex">
-          <Link href="/products" className="transition hover:text-blue-600">محصولات</Link>
-          <Link href="/#categories" className="transition hover:text-blue-600">دسته‌بندی‌ها</Link>
-          <Link href="/about-us" className="transition hover:text-blue-600">درباره ما</Link>
-          <Link href="/contact-us" className="transition hover:text-blue-600">تماس با ما</Link>
-        </nav>
-
-        <div className="hidden min-w-0 max-w-sm flex-1 md:block">
+        <div className="mx-auto hidden min-w-0 max-w-2xl flex-1 md:block">
           <Searchbar />
         </div>
 
-        <div className="flex items-center gap-3 text-slate-700">
-        {/* لینک ادمین (فقط برای ادمین‌ها) */}
-        {isLoggedIn && isAdmin() && (
-          <Link href="/admin" className="hover:text-primary">
-            <FaTachometerAlt size={17} />
+        <div className="mr-auto flex items-center gap-2 text-slate-700">
+          {isLoggedIn && isAdmin() && (
+            <Link href="/admin" className="flex size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-rose-600" aria-label="پنل مدیریت">
+              <FaTachometerAlt size={17} />
+            </Link>
+          )}
+          <Link
+            href="/cart"
+            className="relative flex size-10 items-center justify-center rounded-xl border border-slate-100 transition hover:border-rose-100 hover:bg-rose-50 hover:text-rose-600"
+            aria-label="سبد خرید"
+          >
+            <FaCartShopping size={17} />
+            {totalItems > 0 && (
+              <Badge className="absolute -right-1.5 -top-1.5 min-w-5 justify-center bg-rose-600 px-1 text-[10px] text-white">
+                {totalItems}
+              </Badge>
+            )}
           </Link>
-        )}
-
-        {/* سبد خرید */}
-        <div className="relative flex size-9 items-center justify-center rounded-xl bg-slate-100">
-          <FaCartShopping size={16} />
-          {totalItems > 0 && (
-            <Badge className="absolute -right-2 -top-2 min-w-5 justify-center bg-red-500 px-1 text-[10px] text-white">
-              {totalItems}
-            </Badge>
+          {isLoggedIn ? (
+            <>
+              <Link href="/profile" className="flex size-10 items-center justify-center rounded-xl border border-slate-100 hover:bg-rose-50 hover:text-rose-600" aria-label="حساب کاربری">
+                <FaUser size={16} />
+              </Link>
+              <button onClick={handleLogout} className="hidden size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-red-500 sm:flex" aria-label="خروج">
+                <FaSignOutAlt size={16} />
+              </button>
+            </>
+          ) : (
+            <Button asChild variant="outline" size="sm" className="h-10 border-rose-100 px-4 hover:bg-rose-50 hover:text-rose-600">
+              <Link href="/login">ورود / ثبت‌نام</Link>
+            </Button>
           )}
         </div>
+      </div>
 
-        {/* دکمه‌های کاربری */}
-        {isLoggedIn ? (
-          <div className="flex items-center gap-3">
-            <Link href="/profile" className="flex size-9 items-center justify-center rounded-xl bg-slate-100 hover:text-blue-600">
-              <FaUser size={16} />
-            </Link>
-            <button onClick={handleLogout} className="flex size-9 items-center justify-center rounded-xl bg-slate-100 hover:text-red-500" aria-label="خروج">
-              <FaSignOutAlt size={16} />
+      <div className="hidden border-t border-slate-100 lg:block">
+        <div className="mx-auto flex h-13 max-w-7xl items-center px-4 sm:px-6 lg:px-8">
+          <div className="group/mega relative h-full">
+            <button
+              type="button"
+              className="flex h-full min-w-44 items-center gap-2 border-l border-slate-100 pl-6 text-sm font-black text-slate-900"
+              aria-haspopup="true"
+            >
+              <Menu className="size-5 text-rose-600" />
+              دسته‌بندی کالا
+              <ChevronDown className="mr-auto size-4 text-slate-400 transition group-hover/mega:rotate-180 group-focus-within/mega:rotate-180" />
             </button>
+
+            <div className="invisible absolute right-0 top-full z-50 w-[850px] translate-y-2 rounded-b-3xl border border-rose-100 bg-white p-7 opacity-0 shadow-2xl shadow-slate-900/10 transition duration-200 group-hover/mega:visible group-hover/mega:translate-y-0 group-hover/mega:opacity-100 group-focus-within/mega:visible group-focus-within/mega:translate-y-0 group-focus-within/mega:opacity-100">
+              <div className="grid grid-cols-4 gap-7">
+                {megaMenuGroups.map((group) => (
+                  <div key={group.title}>
+                    <Link href={categoryHref(group.title)} className="mb-4 flex items-center gap-2 border-b border-rose-100 pb-3 font-black text-slate-900 hover:text-rose-600">
+                      <span className="flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
+                        <group.icon className="size-4" />
+                      </span>
+                      {group.title}
+                    </Link>
+                    <ul className="space-y-3">
+                      {group.items.map((item) => (
+                        <li key={item}>
+                          <Link href={categoryHref(item)} className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:translate-x-[-2px] hover:text-rose-600">
+                            <ChevronLeft className="size-3" /> {item}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+              <Link href="/products" className="mt-7 flex items-center justify-between rounded-2xl bg-linear-to-l from-rose-600 to-rose-700 px-5 py-4 text-white">
+                <span>
+                  <strong className="block text-sm">همه محصولات آشاپ</strong>
+                  <small className="mt-1 block text-rose-100">مشاهده کامل دسته‌بندی‌ها و تازه‌ترین کالاها</small>
+                </span>
+                <Gift className="size-8 text-white/60" />
+              </Link>
+            </div>
           </div>
-        ) : (
-          <Link href="/login">
-            <Button variant="outline" size="sm">
-              ورود
-            </Button>
-          </Link>
-        )}
+
+          <nav className="flex h-full items-center gap-6 pr-6 text-xs font-bold text-slate-600">
+            {navLinks.map((item) => (
+              <Link key={item.label} href={item.href} className="flex h-full items-center gap-1.5 transition hover:text-rose-600">
+                {item.icon && <item.icon className="size-4 text-slate-400" />}
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <a href="tel:02112345678" className="mr-auto rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white">
+            پشتیبانی تلفنی
+          </a>
         </div>
       </div>
+
+      {mobileMenuOpen && (
+        <div className="border-t border-rose-100 bg-white px-4 pb-5 pt-4 shadow-xl lg:hidden">
+          <div className="mb-4 md:hidden"><Searchbar /></div>
+          <button
+            type="button"
+            onClick={() => setMobileCategoriesOpen((current) => !current)}
+            className="flex w-full items-center justify-between rounded-xl bg-rose-50 px-4 py-3 text-sm font-black text-rose-700"
+            aria-expanded={mobileCategoriesOpen}
+          >
+            <span className="flex items-center gap-2"><Menu className="size-4" /> دسته‌بندی کالا</span>
+            <ChevronDown className={`size-4 transition ${mobileCategoriesOpen ? "rotate-180" : ""}`} />
+          </button>
+          {mobileCategoriesOpen && (
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {megaMenuGroups.flatMap((group) => group.items.slice(0, 3)).map((item) => (
+                <Link onClick={closeMobileMenu} key={item} href={categoryHref(item)} className="rounded-xl border border-slate-100 px-3 py-2.5 text-xs text-slate-600">
+                  {item}
+                </Link>
+              ))}
+            </div>
+          )}
+          <nav className="mt-3 grid grid-cols-2 gap-2">
+            {navLinks.map((item) => (
+              <Link onClick={closeMobileMenu} key={item.label} href={item.href} className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600">
+                {item.icon && <item.icon className="size-4" />}
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      )}
     </header>
   );
 };

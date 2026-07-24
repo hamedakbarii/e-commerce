@@ -173,7 +173,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-[#fafafa] px-4 py-10" dir="rtl">
+      <main className="min-h-screen bg-[#fffafb] px-4 py-10" dir="rtl">
         <div className="mx-auto grid max-w-7xl animate-pulse gap-8 lg:grid-cols-2">
           <div className="aspect-square rounded-[2rem] bg-slate-100" />
           <div className="space-y-5 py-8">
@@ -189,7 +189,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
 
   if (error || !product) {
     return (
-      <main className="flex min-h-[70vh] items-center justify-center bg-[#fafafa] px-4" dir="rtl">
+      <main className="flex min-h-[70vh] items-center justify-center bg-[#fffafb] px-4" dir="rtl">
         <div className="max-w-md text-center">
           <PackageSearch className="mx-auto size-20 text-slate-200" />
           <h1 className="mt-6 text-2xl font-black">محصول پیدا نشد</h1>
@@ -198,7 +198,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
           </p>
           <div className="mt-7 flex justify-center gap-3">
             <Button variant="outline" onClick={() => refetch()}>تلاش دوباره</Button>
-            <Button asChild className="bg-blue-600 text-white hover:bg-blue-700">
+            <Button asChild className="bg-rose-600 text-white hover:bg-rose-700">
               <Link href="/products">همه محصولات</Link>
             </Button>
           </div>
@@ -211,12 +211,12 @@ export default function ProductDetails({ productId }: { productId: number }) {
   const brand = getBrand(product);
 
   return (
-    <main className="bg-[#fafafa] text-slate-900" dir="rtl">
+    <main className="bg-[#fffafb] text-slate-900" dir="rtl">
       <section className="mx-auto max-w-7xl px-4 pb-12 pt-8 sm:px-6 lg:px-8">
         <div className="mb-7 flex items-center gap-2 text-xs text-slate-400">
-          <Link href="/" className="hover:text-blue-600">خانه</Link>
+          <Link href="/" className="hover:text-rose-600">خانه</Link>
           <ChevronLeft className="size-3" />
-          <Link href="/products" className="hover:text-blue-600">محصولات</Link>
+          <Link href="/products" className="hover:text-rose-600">محصولات</Link>
           <ChevronLeft className="size-3" />
           <span className="line-clamp-1">{product.title}</span>
         </div>
@@ -230,7 +230,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                     type="button"
                     key={`${image}-${index}`}
                     onClick={() => setSelectedImage(index)}
-                    className={`relative aspect-square w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-white bg-contain bg-center bg-no-repeat transition ${selectedImage === index ? "border-blue-600" : "border-transparent hover:border-slate-300"}`}
+                    className={`relative aspect-square w-20 shrink-0 overflow-hidden rounded-2xl border-2 bg-white bg-contain bg-center bg-no-repeat transition ${selectedImage === index ? "border-rose-600" : "border-transparent hover:border-slate-300"}`}
                     style={{ backgroundImage: `url(${image})` }}
                     aria-label={`نمایش تصویر ${index + 1}`}
                   />
@@ -257,7 +257,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                 <button
                   type="button"
                   onClick={shareProduct}
-                  className="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:text-blue-600"
+                  className="flex size-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm transition hover:text-rose-600"
                   aria-label="اشتراک‌گذاری محصول"
                 >
                   <Share2 className="size-5" />
@@ -289,7 +289,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                         type="button"
                         key={colorId}
                         onClick={() => setSelectedColor(colorId)}
-                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition ${selectedColor === colorId ? "border-blue-600 bg-blue-50 text-blue-700" : "border-slate-200 bg-white"}`}
+                        className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs transition ${selectedColor === colorId ? "border-rose-600 bg-rose-50 text-rose-700" : "border-slate-200 bg-white"}`}
                       >
                         <span className="size-5 rounded-full border border-black/10" style={{ backgroundColor: colorCode }} />
                         {color.colorName ?? color.name ?? "رنگ محصول"}
@@ -328,7 +328,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                 <Button
                   type="button"
                   size="lg"
-                  className="h-12 flex-1 bg-blue-600 text-white hover:bg-blue-700"
+                  className="h-12 flex-1 bg-rose-600 text-white hover:bg-rose-700"
                   disabled={product.status === false}
                   onClick={addToCart}
                 >
@@ -345,7 +345,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                   const FeatureIcon = Icon as typeof Truck;
                   return (
                     <div key={label as string} className="flex items-center gap-2 text-xs text-slate-500">
-                      <FeatureIcon className="size-4 text-blue-600" /> {label as string}
+                      <FeatureIcon className="size-4 text-rose-600" /> {label as string}
                     </div>
                   );
                 })}
@@ -367,7 +367,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                 type="button"
                 key={value}
                 onClick={() => setActiveTab(value as typeof activeTab)}
-                className={`shrink-0 border-b-2 px-5 py-4 text-sm font-bold transition ${activeTab === value ? "border-blue-600 text-blue-600" : "border-transparent text-slate-500"}`}
+                className={`shrink-0 border-b-2 px-5 py-4 text-sm font-bold transition ${activeTab === value ? "border-rose-600 text-rose-600" : "border-transparent text-slate-500"}`}
               >
                 {label}
               </button>
@@ -412,7 +412,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                     const InfoIcon = Icon as typeof Truck;
                     return (
                       <div key={title as string} className="rounded-2xl bg-slate-50 p-5">
-                        <InfoIcon className="size-6 text-blue-600" />
+                        <InfoIcon className="size-6 text-rose-600" />
                         <h3 className="mt-4 font-bold">{title as string}</h3>
                         <p className="mt-2 text-xs leading-6 text-slate-500">{text as string}</p>
                       </div>
@@ -429,10 +429,10 @@ export default function ProductDetails({ productId }: { productId: number }) {
         <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
-              <span className="text-sm font-bold text-blue-600">پیشنهادهای بیشتر</span>
+              <span className="text-sm font-bold text-rose-600">پیشنهادهای بیشتر</span>
               <h2 className="mt-2 text-2xl font-black sm:text-3xl">محصولات مرتبط</h2>
             </div>
-            <Link href="/products" className="hidden items-center gap-2 text-sm font-bold text-blue-600 sm:flex">
+            <Link href="/products" className="hidden items-center gap-2 text-sm font-bold text-rose-600 sm:flex">
               مشاهده همه <ArrowLeft className="size-4" />
             </Link>
           </div>
@@ -446,7 +446,7 @@ export default function ProductDetails({ productId }: { productId: number }) {
                   {!item.image && <ShoppingBag className="size-14 text-slate-200" />}
                 </div>
                 <div className="p-5">
-                  <h3 className="line-clamp-1 font-bold group-hover:text-blue-600">{item.title}</h3>
+                  <h3 className="line-clamp-1 font-bold group-hover:text-rose-600">{item.title}</h3>
                   <p className="mt-4 font-black">{formatPrice(item.price)} <span className="text-xs font-normal text-slate-500">تومان</span></p>
                 </div>
               </Link>

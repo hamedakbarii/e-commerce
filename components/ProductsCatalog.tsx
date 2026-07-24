@@ -192,13 +192,13 @@ export default function ProductsCatalog({
   };
 
   return (
-    <main className="min-h-screen bg-[#fafafa] text-slate-900" dir="rtl">
+    <main className="min-h-screen bg-[#fffafb] text-slate-900" dir="rtl">
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-14">
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div>
               <div className="flex items-center gap-2 text-xs text-slate-400">
-                <Link href="/" className="hover:text-blue-600">خانه</Link>
+                <Link href="/" className="hover:text-rose-600">خانه</Link>
                 <ChevronLeft className="size-3" />
                 <span>محصولات</span>
               </div>
@@ -216,7 +216,7 @@ export default function ProductsCatalog({
                 const FeatureIcon = Icon as typeof Truck;
                 return (
                   <div key={label as string} className="flex flex-col items-center gap-2 rounded-2xl bg-slate-50 px-4 py-3 text-center text-[11px] text-slate-500">
-                    <FeatureIcon className="size-5 text-blue-600" />
+                    <FeatureIcon className="size-5 text-rose-600" />
                     {label as string}
                   </div>
                 );
@@ -299,9 +299,9 @@ export default function ProductsCatalog({
           <aside className={`${filtersOpen ? "block" : "hidden"} h-fit rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:block`}>
             <div className="flex items-center justify-between gap-4">
               <h2 className="flex items-center gap-2 font-extrabold">
-                <SlidersHorizontal className="size-4 text-blue-600" /> فیلترها
+                <SlidersHorizontal className="size-4 text-rose-600" /> فیلترها
               </h2>
-              <button type="button" onClick={resetFilters} className="text-xs font-bold text-blue-600">پاک کردن</button>
+              <button type="button" onClick={resetFilters} className="text-xs font-bold text-rose-600">پاک کردن</button>
             </div>
 
             {categories.length > 0 && (
@@ -314,7 +314,7 @@ export default function ProductsCatalog({
                       setSelectedCategory("");
                       setCurrentPage(1);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm ${!selectedCategory ? "bg-blue-50 font-bold text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}
+                    className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm ${!selectedCategory ? "bg-rose-50 font-bold text-rose-700" : "text-slate-600 hover:bg-slate-50"}`}
                   >
                     همه محصولات {!selectedCategory && <Check className="size-4" />}
                   </button>
@@ -326,7 +326,7 @@ export default function ProductsCatalog({
                         setSelectedCategory(category);
                         setCurrentPage(1);
                       }}
-                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm ${selectedCategory === category ? "bg-blue-50 font-bold text-blue-700" : "text-slate-600 hover:bg-slate-50"}`}
+                      className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-sm ${selectedCategory === category ? "bg-rose-50 font-bold text-rose-700" : "text-slate-600 hover:bg-slate-50"}`}
                     >
                       {category} {selectedCategory === category && <Check className="size-4" />}
                     </button>
@@ -351,7 +351,7 @@ export default function ProductsCatalog({
                     setPriceLimit(Number(event.target.value));
                     setCurrentPage(1);
                   }}
-                  className="mt-5 w-full accent-blue-600"
+                  className="mt-5 w-full accent-rose-600"
                   aria-label="حداکثر قیمت"
                 />
               </div>
@@ -366,7 +366,7 @@ export default function ProductsCatalog({
                   setOnlyAvailable(event.target.checked);
                   setCurrentPage(1);
                 }}
-                className="size-4 accent-blue-600"
+                className="size-4 accent-rose-600"
               />
             </label>
           </aside>
@@ -425,7 +425,7 @@ export default function ProductsCatalog({
                     <div className="flex flex-1 flex-col p-5">
                       <div className="text-xs text-slate-400">{getCategoryNames(product)[0] ?? product.code ?? "محصول آشاپ"}</div>
                       <Link href={`/products/${product.id}`}>
-                        <h2 className="mt-2 line-clamp-2 min-h-12 font-extrabold leading-7 transition group-hover:text-blue-600">{product.title}</h2>
+                        <h2 className="mt-2 line-clamp-2 min-h-12 font-extrabold leading-7 transition group-hover:text-rose-600">{product.title}</h2>
                       </Link>
                       <p className={`mt-2 text-xs leading-6 text-slate-500 ${view === "grid" ? "line-clamp-1" : "line-clamp-2"}`}>
                         {product.shortDescription || "محصولی باکیفیت برای یک خرید مطمئن"}
@@ -438,7 +438,7 @@ export default function ProductsCatalog({
                         <Button
                           type="button"
                           size="icon-lg"
-                          className="rounded-xl bg-blue-600 text-white hover:bg-blue-700"
+                          className="rounded-xl bg-rose-600 text-white hover:bg-rose-700"
                           disabled={product.status === false}
                           onClick={() => addToCart(product)}
                           aria-label={`افزودن ${product.title} به سبد خرید`}
@@ -470,7 +470,7 @@ export default function ProductsCatalog({
                       key={page}
                       variant={page === activePage ? "default" : "outline"}
                       size="icon"
-                      className={page === activePage ? "bg-blue-600 text-white" : ""}
+                      className={page === activePage ? "bg-rose-600 text-white" : ""}
                       onClick={() => setCurrentPage(page)}
                     >
                       {new Intl.NumberFormat("fa-IR").format(page)}
@@ -500,7 +500,7 @@ export default function ProductsCatalog({
             <h2 className="text-2xl font-black">برای انتخاب محصول نیاز به راهنمایی داری؟</h2>
             <p className="mt-3 text-sm text-slate-400">تیم پشتیبانی آشاپ قبل از خرید هم کنار شماست.</p>
           </div>
-          <Button asChild size="lg" className="h-12 bg-blue-600 px-6 text-white hover:bg-blue-700">
+          <Button asChild size="lg" className="h-12 bg-rose-600 px-6 text-white hover:bg-rose-700">
             <Link href="/contact-us">ارتباط با ما <ArrowLeft /></Link>
           </Button>
         </div>

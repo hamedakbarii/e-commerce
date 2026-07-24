@@ -26,7 +26,7 @@ const contactMethods = [
     value: "۰۲۱-۱۲۳۴۵۶۷۸",
     description: "شنبه تا پنج‌شنبه، ۹ تا ۱۸",
     href: "tel:+982112345678",
-    color: "bg-blue-50 text-blue-600",
+    color: "bg-rose-50 text-rose-600",
   },
   {
     icon: Mail,
@@ -66,22 +66,30 @@ const questions = [
 
 export default function ContactUsPage() {
   return (
-    <main className="overflow-hidden bg-[#fafafa] text-slate-900" dir="rtl">
-      <section className="mx-auto max-w-7xl px-4 pb-12 pt-5 sm:px-6 lg:px-8">
-        <div className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-16 text-white shadow-2xl shadow-blue-950/15 sm:px-12 sm:py-20 lg:px-16">
-          <div className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-blue-500/25 blur-3xl" />
-          <div className="absolute -bottom-32 right-1/3 -z-10 size-96 rounded-full bg-violet-500/15 blur-3xl" />
-          <Send className="absolute bottom-10 left-12 hidden size-32 -rotate-12 text-blue-300/20 lg:block" strokeWidth={1} />
+    <main className="overflow-hidden bg-[#fffafb] text-slate-900" dir="rtl">
+      <section className="border-b border-rose-100 bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-5 text-xs text-slate-400 sm:px-6 lg:px-8">
+          <Link href="/" className="hover:text-rose-600">خانه</Link>
+          <span className="mx-2">/</span>
+          <span className="text-slate-600">تماس با ما</span>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="relative isolate overflow-hidden rounded-3xl border border-rose-100 bg-linear-to-l from-[#fff0f4] via-white to-[#fff8fa] px-6 py-14 shadow-sm sm:px-12 sm:py-20 lg:px-16">
+          <div className="absolute -left-24 -top-24 -z-10 size-80 rounded-full bg-rose-200/45 blur-3xl" />
+          <div className="absolute -bottom-32 right-1/3 -z-10 size-96 rounded-full bg-rose-100/70 blur-3xl" />
+          <Send className="absolute bottom-10 left-12 hidden size-32 -rotate-12 text-rose-500/20 lg:block" strokeWidth={1} />
 
           <div className="max-w-3xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm text-blue-200 backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full border border-rose-200 bg-white px-4 py-2 text-sm font-bold text-rose-600 shadow-sm">
               <Headphones className="size-4" /> ما اینجا هستیم
             </span>
-            <h1 className="mt-7 text-4xl font-black leading-[1.3] sm:text-5xl lg:text-6xl">
+            <h1 className="mt-7 text-4xl font-black leading-[1.35] text-slate-950 sm:text-5xl lg:text-6xl">
               حرف بزنیم؛
-              <span className="block text-blue-400">پاسخ‌گویی بخشی از تجربه خرید است.</span>
+              <span className="block text-rose-600">پاسخ‌گویی بخشی از تجربه خرید است.</span>
             </h1>
-            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
+            <p className="mt-7 max-w-2xl text-base leading-8 text-slate-600 sm:text-lg">
               برای راهنمایی پیش از خرید، پیگیری سفارش یا هر پرسش دیگری با تیم آشاپ
               در ارتباط باشید. تلاش می‌کنیم سریع، دقیق و شفاف پاسخ بدهیم.
             </p>
@@ -95,23 +103,23 @@ export default function ContactUsPage() {
             <a
               key={method.title}
               href={method.href}
-              className="group rounded-3xl border border-slate-200 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5"
+              className="group rounded-2xl border border-rose-100 bg-white p-6 transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-xl hover:shadow-rose-950/5"
             >
               <div className={`flex size-12 items-center justify-center rounded-2xl ${method.color}`}>
                 <method.icon className="size-6" />
               </div>
               <h2 className="mt-5 font-extrabold">{method.title}</h2>
-              <p dir="ltr" className="mt-2 text-right font-bold text-blue-600">{method.value}</p>
+              <p dir="ltr" className="mt-2 text-right font-bold text-rose-600">{method.value}</p>
               <p className="mt-2 text-xs text-slate-500">{method.description}</p>
             </a>
           ))}
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-24 sm:px-6 lg:grid-cols-[1.4fr_0.8fr] lg:gap-10 lg:px-8">
-        <div className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-20 sm:px-6 lg:grid-cols-[1.4fr_0.8fr] lg:gap-10 lg:px-8">
+        <div className="rounded-3xl border border-rose-100 bg-white p-6 shadow-sm sm:p-10">
           <div className="mb-8">
-            <span className="text-sm font-bold text-blue-600">ارسال پیام</span>
+            <span className="text-sm font-bold text-rose-600">ارسال پیام</span>
             <h2 className="mt-2 text-2xl font-black sm:text-3xl">چطور می‌توانیم کمک کنیم؟</h2>
             <p className="mt-3 text-sm leading-7 text-slate-500">
               فرم را تکمیل کنید تا پیام آماده‌شده از طریق ایمیل شما برای تیم پشتیبانی ارسال شود.
@@ -121,11 +129,11 @@ export default function ContactUsPage() {
         </div>
 
         <aside className="space-y-5">
-          <div className="relative min-h-64 overflow-hidden rounded-[2rem] bg-blue-600 p-7 text-white sm:p-9">
+          <div className="relative min-h-64 overflow-hidden rounded-3xl bg-linear-to-l from-rose-600 to-rose-700 p-7 text-white shadow-lg shadow-rose-950/10 sm:p-9">
             <div className="absolute -left-16 -top-16 size-56 rounded-full border-[32px] border-white/10" />
             <MapPin className="relative size-10" />
             <h2 className="relative mt-8 text-2xl font-black">دفتر آشاپ</h2>
-            <p className="relative mt-4 max-w-xs text-sm leading-7 text-blue-100">
+            <p className="relative mt-4 max-w-xs text-sm leading-7 text-rose-100">
               تهران، میدان ونک، خیابان ملاصدرا، پلاک ۱۲۳
             </p>
             <a
@@ -138,7 +146,7 @@ export default function ContactUsPage() {
             </a>
           </div>
 
-          <div className="rounded-[2rem] border border-slate-200 bg-white p-7">
+          <div className="rounded-3xl border border-rose-100 bg-white p-7">
             <div className="flex items-center gap-3">
               <div className="flex size-11 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
                 <Clock3 className="size-5" />
@@ -163,10 +171,10 @@ export default function ContactUsPage() {
         </aside>
       </section>
 
-      <section className="bg-white py-24">
+      <section className="border-t border-rose-100 bg-white py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <span className="text-sm font-bold text-blue-600">پاسخ سریع</span>
+            <span className="text-sm font-bold text-rose-600">پاسخ سریع</span>
             <h2 className="mt-3 text-3xl font-black sm:text-4xl">پرسش‌های پرتکرار</h2>
             <p className="mt-4 text-sm leading-7 text-slate-500">
               شاید پاسخ پرسش شما همین‌جا باشد.
@@ -174,7 +182,7 @@ export default function ContactUsPage() {
           </div>
           <div className="mt-10 space-y-3">
             {questions.map((item) => (
-              <details key={item.question} className="group rounded-2xl border border-slate-200 bg-[#fafafa] p-5 open:bg-white open:shadow-lg open:shadow-slate-900/5">
+              <details key={item.question} className="group rounded-2xl border border-rose-100 bg-[#fffafb] p-5 open:border-rose-200 open:bg-white open:shadow-lg open:shadow-rose-950/5">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-bold marker:hidden">
                   {item.question}
                   <ChevronDown className="size-5 shrink-0 text-slate-400 transition group-open:rotate-180" />
@@ -187,7 +195,7 @@ export default function ContactUsPage() {
           </div>
           <p className="mt-8 text-center text-sm text-slate-500">
             هنوز پاسختان را پیدا نکردید؟{" "}
-            <Link href="mailto:support@ashop.ir" className="font-bold text-blue-600">
+            <Link href="mailto:support@ashop.ir" className="font-bold text-rose-600">
               برای ما ایمیل بزنید
             </Link>
           </p>

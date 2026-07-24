@@ -10,43 +10,43 @@ html {
 
 :root {
   /* Primary colors */
-  --color-primary: #3b82f6;
-  --color-primary-dark: #2563eb;
-  --color-primary-light: #60a5fa;
+  --color-primary: #ed1744;
+  --color-primary-dark: #b31135;
+  --color-primary-light: #ffbfcf;
 
   /* Secondary colors */
-  --color-secondary: #64748b;
-  --color-secondary-dark: #475569;
+  --color-secondary: #4b5563;
+  --color-secondary-dark: #1f2937;
 
   /* Accent colors */
-  --color-accent: #8b5cf6;
+  --color-accent: #ffe5ec;
 
   /* Neutral colors */
-  --color-background: #ffffff;
-  --color-foreground: #0f172a;
+  --color-background: #fffafb;
+  --color-foreground: #09090b;
 
   /* Semantic colors */
   --color-success: #22c55e;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  --background: #fffafb;
+  --foreground: #09090b;
+  --card: #ffffff;
+  --card-foreground: #09090b;
+  --popover: #ffffff;
+  --popover-foreground: #09090b;
+  --primary: #ed1744;
+  --primary-foreground: #ffffff;
+  --secondary: #f3f4f6;
+  --secondary-foreground: #111827;
+  --muted: #f9fafb;
+  --muted-foreground: #6b7280;
+  --accent: #ffe5ec;
+  --accent-foreground: #b31135;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --border: #f0dce2;
+  --input: #e4e4e7;
+  --ring: #ed1744;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
   --chart-3: oklch(0.439 0 0);
@@ -76,6 +76,15 @@ html {
   --color-primary: var(--color-primary);
   --color-primary-dark: var(--color-primary-dark);
   --color-primary-light: var(--color-primary-light);
+  --color-rose-50: #fff5f7;
+  --color-rose-100: #ffe5ec;
+  --color-rose-200: #ffbfcf;
+  --color-rose-300: #ff9bb5;
+  --color-rose-400: #f85d7c;
+  --color-rose-500: #ed1744;
+  --color-rose-600: #ed1744;
+  --color-rose-700: #b31135;
+  --color-rose-950: #4a0618;
   --color-secondary: var(--color-secondary);
   --color-accent: var(--color-accent);
   --color-background: var(--color-background);
