@@ -61,7 +61,7 @@ function findTokenInHeaders(response: Response) {
 
   const setCookie = response.headers.get("set-cookie");
   const cookieToken = setCookie?.match(
-    /(?:access[_-]?token|auth[_-]?token|token)=([^;]+)/i,
+    /(?:access[_-]?token|auth[_-]?token|token)=([^;]+)/i
   )?.[1];
 
   return cookieToken ? decodeURIComponent(cookieToken) : null;
@@ -73,7 +73,7 @@ function decodeJwtPayload(token: string): JsonRecord {
     if (!payload) return {};
 
     return JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8"),
+      Buffer.from(payload, "base64url").toString("utf8")
     ) as JsonRecord;
   } catch {
     return {};
@@ -135,9 +135,10 @@ export async function POST(request: Request) {
     if (!validation.success) {
       return NextResponse.json(
         {
-          error: validation.error.issues[0]?.message ?? "اطلاعات ورود معتبر نیست",
+          error:
+            validation.error.issues[0]?.message ?? "اطلاعات ورود معتبر نیست",
         },
-        { status: 400 },
+        { status: 400 }
       );
     }
 
@@ -149,10 +150,15 @@ export async function POST(request: Request) {
     });
     const data: unknown = await response.json().catch(() => null);
 
-    if (!response.ok) {
+    if (
+      !isRecord(data) ||
+      !isRecord(data.data) ||
+      !isRecord(data.data.info) ||
+      !Array.isArray(data.data.info.roles)
+    ) {
       return NextResponse.json(
-        { error: getErrorMessage(data) },
-        { status: response.status },
+        { error: "پاسخ نامعتبر از سرور" },
+        { status: 502 }
       );
     }
 
@@ -160,12 +166,24 @@ export async function POST(request: Request) {
     if (!token) {
       return NextResponse.json(
         { error: "توکن ورود در پاسخ سرور موجود نیست" },
-        { status: 502 },
+        { status: 502 }
       );
     }
 
-    const user = getUser(token, validation.data.userName);
-    const result = NextResponse.json({ user });
+  const role = data.data.info.roles.some(
+  (role) => String(role).toLowerCase() === "admin"
+)
+  ? "admin"
+  : "customer";
+
+const user: AuthUser = {
+  id: String(data.data.info.id),
+  name: validation.data.userName,
+  email: "",
+  role,
+};
+
+const result = NextResponse.json({ user });
 
     result.cookies.set(AUTH_COOKIE, token, {
       httpOnly: true,
@@ -174,7 +192,7 @@ export async function POST(request: Request) {
       path: "/",
       maxAge: 60 * 60 * 24 * 7,
     });
-    result.cookies.set("auth_role", user.role, {
+    result.cookies.set("auth_role", role, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -187,7 +205,7 @@ export async function POST(request: Request) {
     console.error("Login error:", error);
     return NextResponse.json(
       { error: "ارتباط با سرویس ورود برقرار نشد" },
-      { status: 500 },
+      { status: 500 }
     );
   }
 }
