@@ -48,7 +48,7 @@ export default function AdminProducts() {
   // فیلتر بر اساس جستجو
   const filteredProducts =
     products?.data?.list?.filter((product: IProduct) =>
-      product.title.toLowerCase().includes(search.toLowerCase()),
+      product.title.toLowerCase().includes(search.toLowerCase())
     ) || [];
 
   // صفحه‌بندی
@@ -57,14 +57,16 @@ export default function AdminProducts() {
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentProducts = filteredProducts.slice(
     startIndex,
-    startIndex + itemsPerPage,
+    startIndex + itemsPerPage
   );
 
   // عملیات حذف
   const handleDelete = (id: number) => {
     if (
       confirm(
-        `آیا از حذف محصول "${products?.data?.list?.find((p: IProduct) => p.id === id)?.title}" مطمئن هستید؟`,
+        `آیا از حذف محصول "${
+          products?.data?.list?.find((p: IProduct) => p.id === id)?.title
+        }" مطمئن هستید؟`
       )
     ) {
       console.log("حذف محصول با ID:", id);
@@ -364,7 +366,7 @@ export default function AdminProducts() {
               <p className="text-2xl font-bold text-yellow-600">
                 {products.data.list.reduce(
                   (sum: number, p: IProduct) => sum + p.sellCount,
-                  0,
+                  0
                 )}
               </p>
               <p className="text-sm text-gray-500">کل فروش</p>

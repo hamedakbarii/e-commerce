@@ -438,8 +438,8 @@ export default function AdminDashboard() {
                       activity.type === "product"
                         ? "bg-blue-100"
                         : activity.type === "order"
-                          ? "bg-green-100"
-                          : "bg-purple-100"
+                        ? "bg-green-100"
+                        : "bg-purple-100"
                     }`}
                   >
                     {activity.type === "product" && (

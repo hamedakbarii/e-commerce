@@ -46,7 +46,9 @@ function LoginForm() {
         requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
           ? requestedPath
           : null;
-      router.replace(safePath ?? (result.user.role === "admin" ? "/admin" : "/"));
+      router.replace(
+        safePath ?? (result.user.role === "admin" ? "/admin" : "/")
+      );
       router.refresh();
     } catch (error) {
       setErrors({
@@ -78,7 +80,11 @@ function LoginForm() {
                 value={userName}
                 onChange={(event) => {
                   setUserName(event.target.value);
-                  setErrors((current) => ({ ...current, userName: "", form: "" }));
+                  setErrors((current) => ({
+                    ...current,
+                    userName: "",
+                    form: "",
+                  }));
                 }}
                 aria-invalid={Boolean(errors.userName)}
               />
@@ -96,7 +102,11 @@ function LoginForm() {
                 value={password}
                 onChange={(event) => {
                   setPassword(event.target.value);
-                  setErrors((current) => ({ ...current, password: "", form: "" }));
+                  setErrors((current) => ({
+                    ...current,
+                    password: "",
+                    form: "",
+                  }));
                 }}
                 aria-invalid={Boolean(errors.password)}
               />
@@ -106,7 +116,10 @@ function LoginForm() {
             </div>
 
             {errors.form && (
-              <div role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              <div
+                role="alert"
+                className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
+              >
                 {errors.form}
               </div>
             )}

@@ -50,6 +50,7 @@ export default function AdminLayout({
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
     { name: "کاربران", href: "/admin/users", icon: FaUsers },
     { name: "گزارشات", href: "/admin/reports", icon: FaChartLine },
+    { name: "بنر", href: "/admin/banner", icon: FaChartLine },
     { name: "تنظیمات", href: "/admin/settings", icon: FaCog },
   ];
 

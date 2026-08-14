@@ -170,20 +170,20 @@ export async function POST(request: Request) {
       );
     }
 
-  const role = data.data.info.roles.some(
-  (role) => String(role).toLowerCase() === "admin"
-)
-  ? "admin"
-  : "customer";
+    const role = data.data.info.roles.some(
+      (role) => String(role).toLowerCase() === "admin"
+    )
+      ? "admin"
+      : "customer";
 
-const user: AuthUser = {
-  id: String(data.data.info.id),
-  name: validation.data.userName,
-  email: "",
-  role,
-};
+    const user: AuthUser = {
+      id: String(data.data.info.id),
+      name: validation.data.userName,
+      email: "",
+      role,
+    };
 
-const result = NextResponse.json({ user });
+    const result = NextResponse.json({ user });
 
     result.cookies.set(AUTH_COOKIE, token, {
       httpOnly: true,
