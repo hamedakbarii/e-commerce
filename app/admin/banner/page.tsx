@@ -44,9 +44,6 @@ export default function AdminBanner() {
 
   const selectedFile = form.watch("file");
 
-  // =========================
-  // دریافت بنرها
-  // =========================
   const fetchBanners = async () => {
     // اگر درخواست قبلی هنوز در حال اجراست
     if (isFetchingRef.current) {
@@ -69,9 +66,6 @@ export default function AdminBanner() {
     }
   };
 
-  // =========================
-  // دریافت اولیه
-  // =========================
   useEffect(() => {
     fetchBanners();
 
@@ -83,9 +77,6 @@ export default function AdminBanner() {
     };
   }, []);
 
-  // =========================
-  // تغییر فایل
-  // =========================
   const handleFileChange = (file?: File) => {
     if (!file) {
       return;
@@ -108,9 +99,6 @@ export default function AdminBanner() {
     setPreview(previewUrl);
   };
 
-  // =========================
-  // حذف فایل انتخاب شده
-  // =========================
   const removeFile = () => {
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
@@ -124,9 +112,6 @@ export default function AdminBanner() {
     setPreview(null);
   };
 
-  // =========================
-  // آپلود
-  // =========================
   const onSubmit = async (values: UploadFormValues) => {
     if (isUploading) {
       return;
@@ -165,9 +150,6 @@ export default function AdminBanner() {
     }
   };
 
-  // =========================
-  // حذف بنر
-  // =========================
   const handleDelete = async (id: number) => {
     if (loading) {
       return;
@@ -192,9 +174,6 @@ export default function AdminBanner() {
     }
   };
 
-  // =========================
-  // URL تصویر
-  // =========================
   const API_BASE =
     process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, "") ||
     "http://apiashop.runasp.net";
@@ -211,15 +190,12 @@ export default function AdminBanner() {
     return `${API_BASE}/${path.replace(/^\/+/, "")}`;
   };
 
-  // =========================
-  // دسته‌بندی بنرها
-  // =========================
   const topBarBanners = banners.filter(
-    (banner) => banner.fileStoreCategory === 1
+    (banner) => banner.fileStoreCategory === 1,
   );
 
   const sliderBanners = banners.filter(
-    (banner) => banner.fileStoreCategory === 2
+    (banner) => banner.fileStoreCategory === 2,
   );
 
   return (
