@@ -174,10 +174,6 @@ export default function AdminBanner() {
     }
   };
 
-  const API_BASE =
-    process.env.NEXT_PUBLIC_API_URL?.replace(/\/api\/?$/, "") ||
-    "http://apiashop.runasp.net";
-
   const getImageUrl = (path: string) => {
     if (!path) {
       return "/placeholder.jpg";
@@ -187,7 +183,7 @@ export default function AdminBanner() {
       return path;
     }
 
-    return `${API_BASE}/${path.replace(/^\/+/, "")}`;
+    return `/api/FileStore/file?path=${encodeURIComponent(path)}`;
   };
 
   const topBarBanners = banners.filter(
