@@ -229,7 +229,7 @@ export default function AdminBanner() {
               <CardTitle className="text-base">تاپ بار</CardTitle>
 
               <span className="text-xs text-gray-400">
-                {topBarBanners.length} بنر
+                {topBarBanners.length}  بنر
               </span>
             </div>
           </CardHeader>
