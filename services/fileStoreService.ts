@@ -5,6 +5,23 @@ export interface FileStoreItem {
   isActive: boolean;
 }
 
+export const getFileUrl = (path: string) => {
+  if (!path) {
+    return "";
+  }
+
+  if (path.startsWith("http://") || path.startsWith("https://")) {
+    return path;
+  }
+
+  const segments = path
+    .split("/")
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment));
+
+  return `/api/FileStore/file/${segments.join("/")}`;
+};
+
 export const fileStore = {
   // دریافت لیست
   getFiles: async () => {

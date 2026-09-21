@@ -10,23 +10,13 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-
-const slides = [
-  {
-    id: 1,
-    image: "/images/banner/banner-2.jpg",
-    alt: "پیشنهادهای ویژه فروشگاه آشاپ",
-    href: "/products",
-  },
-  {
-    id: 2,
-    image: "/images/banner/banner-1.gif",
-    alt: "جشنواره محصولات منتخب آشاپ",
-    href: "/products?sort=popular",
-  },
-];
+import { useFileStoreBanners } from "@/hooks/useFileStore";
+import { getFileUrl } from "@/services/fileStoreService";
 
 export function Slider() {
+  const { data: banners, isLoading } = useFileStoreBanners(2);
+  const slides = banners ?? [];
+
   const [api, setApi] = React.useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = React.useState(0);
   const [isPlaying, setIsPlaying] = React.useState(true);
@@ -52,6 +42,14 @@ export function Slider() {
     return () => window.clearInterval(timer);
   }, [api, isInteracting, isPlaying]);
 
+  if (isLoading) {
+    return <div className="aspect-[24/5] w-full animate-pulse bg-rose-50" />;
+  }
+
+  if (slides.length === 0) {
+    return null;
+  }
+
   return (
     <section
       className="group/slider w-full bg-white"
@@ -71,18 +69,18 @@ export function Slider() {
         className="w-full overflow-hidden"
       >
         <CarouselContent className="ml-0">
-          {slides.map((slide) => (
-            <CarouselItem key={slide.id} className="pl-0">
+          {slides.map((banner) => (
+            <CarouselItem key={banner.id} className="pl-0">
               <Link
-                href={slide.href}
+                href="/products"
                 className="relative block aspect-[24/5] w-full overflow-hidden bg-rose-50"
-                aria-label={slide.alt}
+                aria-label="بنر اسلایدر"
               >
                 <Image
-                  src={slide.image}
-                  alt={slide.alt}
+                  src={getFileUrl(banner.filePath)}
+                  alt="بنر اسلایدر"
                   fill
-                  priority={slide.id === 1}
+                  priority={banner.id === slides[0].id}
                   sizes="100vw"
                   className="object-cover"
                 />
@@ -113,10 +111,10 @@ export function Slider() {
           className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/70 px-3 py-2 shadow-sm backdrop-blur-sm"
           aria-label="انتخاب اسلاید"
         >
-          {slides.map((slide, index) => (
+          {slides.map((banner, index) => (
             <button
               type="button"
-              key={slide.id}
+              key={banner.id}
               onClick={() => api?.scrollTo(index)}
               className={`size-2 rounded-full transition-all ${
                 selectedIndex === index

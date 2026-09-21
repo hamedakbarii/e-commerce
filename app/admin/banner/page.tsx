@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { fileStore, FileStoreItem } from "@/services/fileStoreService";
+import { fileStore, FileStoreItem, getFileUrl } from "@/services/fileStoreService";
 
 const uploadSchema = z.object({
   file: z.instanceof(File, {
@@ -179,11 +179,7 @@ export default function AdminBanner() {
       return "/placeholder.jpg";
     }
 
-    if (path.startsWith("http://") || path.startsWith("https://")) {
-      return path;
-    }
-
-    return `/api/FileStore/file?path=${encodeURIComponent(path)}`;
+    return getFileUrl(path);
   };
 
   const topBarBanners = banners.filter(

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ChevronDown,
@@ -30,6 +31,8 @@ import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
+import { useFileStoreBanners } from "@/hooks/useFileStore";
+import { getFileUrl } from "@/services/fileStoreService";
 
 const megaMenuGroups = [
   {
@@ -73,6 +76,8 @@ const Header = () => {
   const getTotalItems = useCartStore((state) => state.getTotalItems);
   const { isLoggedIn, logout, isAdmin } = useAuthStore();
   const totalItems = getTotalItems();
+  const { data: topBarBanners } = useFileStoreBanners(1);
+  const topBarBanner = topBarBanners?.[0];
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return null;
@@ -95,15 +100,28 @@ const Header = () => {
   return (
     <header className="sticky top-0 z-40 border-b border-rose-100 bg-white" dir="rtl">
       <div className="w-full bg-rose-600 text-white">
-        <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
-          <p className="font-bold">
-            ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
-            <span className="hidden font-normal text-rose-100 sm:inline"> · فرصت ویژه این هفته</span>
-          </p>
-          <Link href="/products" className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex">
-            مشاهده محصولات <span aria-hidden>←</span>
-          </Link>
-        </div>
+        {topBarBanner ? (
+          <div className="relative aspect-[3/1] w-full overflow-hidden bg-rose-600 sm:aspect-[5/1] md:aspect-[9/1]">
+            <Image
+              src={getFileUrl(topBarBanner.filePath)}
+              alt="بنر تاپ بار"
+              fill
+              priority
+              sizes="100vw"
+              className="object-cover"
+            />
+          </div>
+        ) : (
+          <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
+            <p className="font-bold">
+              ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
+              <span className="hidden font-normal text-rose-100 sm:inline"> · فرصت ویژه این هفته</span>
+            </p>
+            <Link href="/products" className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex">
+              مشاهده محصولات <span aria-hidden>←</span>
+            </Link>
+          </div>
+        )}
       </div>
 
       <div className="mx-auto flex h-[74px] max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
