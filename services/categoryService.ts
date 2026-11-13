@@ -1,4 +1,23 @@
-import type { CreateCategoryPayload } from "@/app/admin/categories/types";
+import type {
+  Category,
+  CreateCategoryPayload,
+} from "@/app/admin/categories/types";
+
+export function extractCategories(response: unknown): Category[] {
+  if (Array.isArray(response)) return response;
+  if (!response || typeof response !== "object") return [];
+
+  const result = response as {
+    list?: Category[];
+    data?: Category[] | { list?: Category[] };
+  };
+
+  if (Array.isArray(result.data)) return result.data;
+  if (result.data && Array.isArray(result.data.list)) return result.data.list;
+  if (Array.isArray(result.list)) return result.list;
+
+  return [];
+}
 
 async function getErrorMessage(response: Response) {
   const body = await response.json().catch(() => null);

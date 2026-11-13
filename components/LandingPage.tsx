@@ -1,6 +1,8 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   BadgeCheck,
   ChevronLeft,
@@ -14,10 +16,15 @@ import {
   ShoppingBag,
   Smartphone,
   Sparkles,
+  Tag,
   Watch,
   Zap,
+  type LucideIcon,
 } from "lucide-react";
 import { useProducts } from "@/hooks/useProducts";
+import { useCategories } from "@/hooks/useCategories";
+import { extractCategories } from "@/services/categoryService";
+import { getFileUrl } from "@/services/fileStoreService";
 import { Badge } from "@/components/ui/badge";
 import Blogs from "@/components/Blogs";
 import { Slider } from "@/components/Slider";
@@ -32,18 +39,58 @@ interface Product {
   status?: boolean;
 }
 
-const categories = [
-  { title: "موبایل", icon: Smartphone, tone: "from-rose-100 to-rose-50 text-rose-600" },
-  { title: "لپ‌تاپ", icon: Laptop, tone: "from-sky-100 to-sky-50 text-sky-600" },
-  { title: "مد و پوشاک", icon: Shirt, tone: "from-violet-100 to-violet-50 text-violet-600" },
-  { title: "ساعت", icon: Watch, tone: "from-amber-100 to-amber-50 text-amber-600" },
-  { title: "زیبایی", icon: Sparkles, tone: "from-pink-100 to-pink-50 text-pink-600" },
-  { title: "خانه", icon: Home, tone: "from-emerald-100 to-emerald-50 text-emerald-600" },
-  { title: "اکسسوری", icon: ShoppingBag, tone: "from-orange-100 to-orange-50 text-orange-600" },
-  { title: "پیشنهاد ویژه", icon: Gift, tone: "from-red-100 to-red-50 text-red-600" },
-  { title: "پرفروش‌ها", icon: Zap, tone: "from-yellow-100 to-yellow-50 text-yellow-600" },
-  { title: "محبوب‌ها", icon: Heart, tone: "from-fuchsia-100 to-fuchsia-50 text-fuchsia-600" },
+const categoryIcons: Record<string, LucideIcon> = {
+  smartphone: Smartphone,
+  phone: Smartphone,
+  mobile: Smartphone,
+  laptop: Laptop,
+  computer: Laptop,
+  shirt: Shirt,
+  clothing: Shirt,
+  clothes: Shirt,
+  fashion: Shirt,
+  watch: Watch,
+  clock: Watch,
+  sparkles: Sparkles,
+  beauty: Sparkles,
+  cosmetics: Sparkles,
+  home: Home,
+  house: Home,
+  shoppingbag: ShoppingBag,
+  bag: ShoppingBag,
+  accessory: ShoppingBag,
+  gift: Gift,
+  offer: Gift,
+  zap: Zap,
+  discount: Zap,
+  heart: Heart,
+  favorite: Heart,
+  tag: Tag,
+};
+
+const categoryTones = [
+  "from-rose-100 to-rose-50 text-rose-600",
+  "from-sky-100 to-sky-50 text-sky-600",
+  "from-violet-100 to-violet-50 text-violet-600",
+  "from-amber-100 to-amber-50 text-amber-600",
+  "from-pink-100 to-pink-50 text-pink-600",
+  "from-emerald-100 to-emerald-50 text-emerald-600",
+  "from-orange-100 to-orange-50 text-orange-600",
+  "from-red-100 to-red-50 text-red-600",
+  "from-yellow-100 to-yellow-50 text-yellow-600",
+  "from-fuchsia-100 to-fuchsia-50 text-fuchsia-600",
 ];
+
+function resolveCategoryIcon(icon?: string | null) {
+  if (!icon) return Tag;
+
+  const key = icon
+    .toLowerCase()
+    .replace(/^fa[-_]/, "")
+    .replace(/[^a-z0-9]/g, "");
+
+  return categoryIcons[key] ?? Tag;
+}
 
 const fallbackProducts: Product[] = [
   { id: 1, title: "هدفون بی‌سیم حرفه‌ای", price: 2890000, sellCount: 124 },
@@ -127,36 +174,76 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 
 export default function LandingPage() {
   const { data, isLoading } = useProducts();
+  const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
   const apiProducts = extractProducts(data).filter((product) => product.status !== false);
   const products = (apiProducts.length ? apiProducts : fallbackProducts).slice(0, 6);
+
+  const categories = useMemo(
+    () =>
+      extractCategories(categoriesData).filter(
+        (category) => category.status !== false,
+      ),
+    [categoriesData],
+  );
 
   return (
     <main className="overflow-hidden bg-[#fffafb] text-slate-900" dir="rtl">
       <Slider />
 
-      <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="mb-8 flex items-center gap-4">
-          <span className="h-px flex-1 bg-rose-100" />
-          <h2 className="rounded-2xl border border-rose-100 bg-white px-6 py-2 text-xl font-black text-rose-600 shadow-sm">
-            دسته‌بندی‌های محبوب
-          </h2>
-          <span className="h-px flex-1 bg-rose-100" />
-        </div>
-        <div className="grid grid-cols-5 gap-3 overflow-x-auto pb-3 sm:grid-cols-5 lg:grid-cols-10">
-          {categories.map((category) => (
-            <Link
-              href={`/products?category=${encodeURIComponent(category.title)}`}
-              key={category.title}
-              className="group flex min-w-24 flex-col items-center gap-3 text-center"
-            >
-              <div className={`flex aspect-square w-full items-center justify-center rounded-2xl border border-rose-100 bg-linear-to-br ${category.tone} transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-rose-950/5`}>
-                <category.icon className="size-8 transition duration-300 group-hover:scale-110" />
-              </div>
-              <span className="whitespace-nowrap text-xs font-bold text-slate-700">{category.title}</span>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {categoriesLoading || categories.length > 0 ? (
+        <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mb-8 flex items-center gap-4">
+            <span className="h-px flex-1 bg-rose-100" />
+            <h2 className="rounded-2xl border border-rose-100 bg-white px-6 py-2 text-xl font-black text-rose-600 shadow-sm">
+              دسته‌بندی‌های محبوب
+            </h2>
+            <span className="h-px flex-1 bg-rose-100" />
+          </div>
+          <div className="grid grid-cols-5 gap-3 overflow-x-auto pb-3 sm:grid-cols-5 lg:grid-cols-10">
+            {categoriesLoading
+              ? Array.from({ length: 10 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="flex min-w-24 flex-col items-center gap-3"
+                  >
+                    <div className="aspect-square w-full animate-pulse rounded-2xl bg-rose-50" />
+                    <div className="h-3 w-12 animate-pulse rounded bg-rose-50" />
+                  </div>
+                ))
+              : categories.map((category, index) => {
+                  const Icon = resolveCategoryIcon(category.icon);
+                  const tone = categoryTones[index % categoryTones.length];
+
+                  return (
+                    <Link
+                      href={`/products?category=${encodeURIComponent(category.title)}`}
+                      key={category.id}
+                      className="group flex min-w-24 flex-col items-center gap-3 text-center"
+                    >
+                      <div
+                        className={`relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-2xl border border-rose-100 bg-linear-to-br ${tone} transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg group-hover:shadow-rose-950/5`}
+                      >
+                        {category.image ? (
+                          <Image
+                            src={getFileUrl(category.image)}
+                            alt={category.title}
+                            fill
+                            sizes="(max-width: 640px) 20vw, 10vw"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <Icon className="size-8 transition duration-300 group-hover:scale-110" />
+                        )}
+                      </div>
+                      <span className="whitespace-nowrap text-xs font-bold text-slate-700">
+                        {category.title}
+                      </span>
+                    </Link>
+                  );
+                })}
+          </div>
+        </section>
+      ) : null}
 
       <section className="mx-auto grid max-w-7xl gap-4 px-4 pb-14 sm:grid-cols-2 sm:px-6 lg:px-8">
         <Link href="/products?sort=popular" className="group relative overflow-hidden rounded-3xl bg-linear-to-l from-[#301018] to-[#8f1231] p-7 text-white shadow-lg shadow-rose-950/10">

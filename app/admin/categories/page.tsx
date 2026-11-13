@@ -22,8 +22,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useCategories, useCreateCategory } from "@/hooks/useCategories";
+import { extractCategories } from "@/services/categoryService";
 import { categorySchema } from "./schema";
-import type { Category, CreateCategoryPayload } from "./types";
+import type { CreateCategoryPayload } from "./types";
 
 const emptyForm: CreateCategoryPayload = {
   parentId: 0,
@@ -33,22 +34,6 @@ const emptyForm: CreateCategoryPayload = {
   icon: "",
 };
 
-function getCategoryList(response: unknown): Category[] {
-  if (Array.isArray(response)) return response;
-  if (!response || typeof response !== "object") return [];
-
-  const result = response as {
-    list?: Category[];
-    data?: Category[] | { list?: Category[] };
-  };
-
-  if (Array.isArray(result.data)) return result.data;
-  if (result.data && Array.isArray(result.data.list)) return result.data.list;
-  if (Array.isArray(result.list)) return result.list;
-
-  return [];
-}
-
 export default function AdminCategories() {
   const [search, setSearch] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -57,7 +42,7 @@ export default function AdminCategories() {
   const { data, isLoading, error, refetch } = useCategories();
   const createCategory = useCreateCategory();
 
-  const categories = useMemo(() => getCategoryList(data), [data]);
+  const categories = useMemo(() => extractCategories(data), [data]);
   const categoryTitles = useMemo(
     () => new Map(categories.map((category) => [category.id, category.title])),
     [categories],
