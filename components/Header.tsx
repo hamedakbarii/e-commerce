@@ -73,9 +73,10 @@ const Header = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
-  const getTotalItems = useCartStore((state) => state.getTotalItems);
+  const totalItems = useCartStore((state) =>
+    state.items.reduce((total, item) => total + item.quantity, 0),
+  );
   const { isLoggedIn, logout, isAdmin } = useAuthStore();
-  const totalItems = getTotalItems();
   const { data: topBarBanners } = useFileStoreBanners(1);
   const topBarBanner = topBarBanners?.[0];
 
