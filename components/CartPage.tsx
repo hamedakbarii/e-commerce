@@ -263,14 +263,13 @@ export default function CartPage() {
             </dl>
 
             <Button
-              type="button"
+              asChild
               size="lg"
               className="mt-7 h-12 w-full bg-rose-600 text-white hover:bg-rose-700"
-              onClick={() =>
-                toast.info("برای ادامه پرداخت، سرویس ثبت سفارش باید به پروژه متصل شود")
-              }
             >
-              ادامه فرایند خرید <ArrowLeft />
+              <Link href="/checkout">
+                ادامه فرایند خرید <ArrowLeft />
+              </Link>
             </Button>
 
             <div className="mt-6 space-y-3 border-t border-rose-100 pt-5">
