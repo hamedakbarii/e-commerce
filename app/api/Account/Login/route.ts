@@ -150,6 +150,13 @@ export async function POST(request: Request) {
     });
     const data: unknown = await response.json().catch(() => null);
 
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: getErrorMessage(data) },
+        { status: response.status }
+      );
+    }
+
     if (
       !isRecord(data) ||
       !isRecord(data.data) ||

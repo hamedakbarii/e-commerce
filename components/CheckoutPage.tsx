@@ -17,6 +17,7 @@ import { toast } from "sonner";
 import { getFileUrl } from "@/services/fileStoreService";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
+import AuthModal from "@/components/AuthModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -48,6 +49,8 @@ function formatPrice(price: number) {
 export default function CheckoutPage() {
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state.hasHydrated);
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const [authDismissed, setAuthDismissed] = useState(false);
   const [form, setForm] = useState<ShippingForm>(() => {
     // authStore hydrates synchronously from localStorage on the client.
     const user = useAuthStore.getState().user;
@@ -63,9 +66,32 @@ export default function CheckoutPage() {
   });
   const [accepted, setAccepted] = useState(false);
 
+  const showAuthModal = hasHydrated && !isLoggedIn && !authDismissed;
+
+  const prefillFromUser = () => {
+    const user = useAuthStore.getState().user;
+    if (!user) return;
+
+    const isPhone = /^09\d{9}$/.test(user.name);
+
+    setForm((current) => ({
+      ...current,
+      fullName: current.fullName || (isPhone ? "" : user.name),
+      mobile: current.mobile || (isPhone ? user.name : ""),
+    }));
+  };
+
   const setField = (field: keyof ShippingForm, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
   };
+
+  const authModal = (
+    <AuthModal
+      open={showAuthModal}
+      onClose={() => setAuthDismissed(true)}
+      onSuccess={prefillFromUser}
+    />
+  );
 
   const subtotal = items.reduce(
     (total, item) => total + item.price * item.quantity,
@@ -88,6 +114,7 @@ export default function CheckoutPage() {
             <div className="h-96 rounded-3xl bg-rose-50" />
           </div>
         </div>
+        {authModal}
       </main>
     );
   }
@@ -110,6 +137,7 @@ export default function CheckoutPage() {
             <Link href="/products">مشاهده محصولات</Link>
           </Button>
         </div>
+        {authModal}
       </main>
     );
   }
@@ -150,6 +178,22 @@ export default function CheckoutPage() {
             </span>
           </div>
         </div>
+
+        {!isLoggedIn && hasHydrated && (
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+            <p className="font-bold">
+              برای ادامه و پرداخت، باید وارد حساب کاربری شوید.
+            </p>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setAuthDismissed(false)}
+              className="bg-rose-600 text-white hover:bg-rose-700"
+            >
+              ورود / ثبت نام
+            </Button>
+          </div>
+        )}
 
         <div className="mt-8 grid items-start gap-7 lg:grid-cols-[1fr_360px]">
           <div className="space-y-5">
@@ -362,6 +406,8 @@ export default function CheckoutPage() {
           </aside>
         </div>
       </div>
+
+      {authModal}
     </main>
   );
 }

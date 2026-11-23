@@ -5,7 +5,24 @@ async function getErrorMessage(response: Response) {
   return data?.error || data?.message || "خطا در ارتباط با سرور";
 }
 
+export interface RegisterPayload {
+  firstName: string;
+  lastName: string;
+  mobile: string;
+  password: string;
+}
+
 export const accountService = {
+  register: async (payload: RegisterPayload): Promise<void> => {
+    const response = await fetch("/api/Account/Register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) throw new Error(await getErrorMessage(response));
+  },
+
   login: async (payload: LoginPayload): Promise<LoginResult> => {
     const response = await fetch("/api/Account/Login", {
       method: "POST",
