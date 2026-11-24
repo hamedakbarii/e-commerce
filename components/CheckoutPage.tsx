@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Check,
   ChevronLeft,
   CreditCard,
   Info,
+  Loader2,
   Lock,
   MapPin,
   PackageCheck,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { getFileUrl } from "@/services/fileStoreService";
+import { paymentService } from "@/services/paymentService";
 import { useAuthStore } from "@/store/authStore";
 import { useCartStore } from "@/store/cartStore";
 import AuthModal from "@/components/AuthModal";
@@ -49,8 +51,10 @@ function formatPrice(price: number) {
 export default function CheckoutPage() {
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state.hasHydrated);
+  const initializeCart = useCartStore((state) => state.initialize);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const [authDismissed, setAuthDismissed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [form, setForm] = useState<ShippingForm>(() => {
     // authStore hydrates synchronously from localStorage on the client.
     const user = useAuthStore.getState().user;
@@ -83,6 +87,54 @@ export default function CheckoutPage() {
 
   const setField = (field: keyof ShippingForm, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    if (!isLoggedIn) {
+      setAuthDismissed(false);
+      toast.info("برای پرداخت ابتدا وارد حساب کاربری شوید");
+      return;
+    }
+    if (!accepted) {
+      toast.error("برای ادامه، قوانین و شرایط خرید را بپذیرید");
+      return;
+    }
+    if (isSubmitting) return;
+
+    setIsSubmitting(true);
+
+    try {
+      let orderId = useCartStore.getState().orderId;
+
+      if (orderId == null) {
+        const userId = useAuthStore.getState().user?.id;
+        await initializeCart(userId ? Number(userId) : null);
+        orderId = useCartStore.getState().orderId;
+      }
+
+      if (orderId == null) {
+        throw new Error("سفارش یافت نشد؛ لطفاً دوباره سبد خرید را بررسی کنید");
+      }
+
+      const origin = window.location.origin;
+      const { gatewayUrl } = await paymentService.preparePayment(
+        orderId,
+        `${origin}/checkout/success?orderId=${orderId}`,
+        `${origin}/checkout/failed?orderId=${orderId}`,
+      );
+
+      window.location.assign(gatewayUrl);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "اتصال به درگاه پرداخت ناموفق بود",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const authModal = (
@@ -204,10 +256,7 @@ export default function CheckoutPage() {
 
               <form
                 id="checkout-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  toast.info("ثبت سفارش تا اتصال سرویس مربوطه غیرفعال است");
-                }}
+                onSubmit={handleSubmit}
                 className="mt-6 grid gap-5 sm:grid-cols-2"
               >
                 <div className="space-y-2">
@@ -295,7 +344,7 @@ export default function CheckoutPage() {
                 <ShieldCheck className="size-6 text-rose-300" />
               </div>
               <p className="mt-3 text-xs leading-6 text-slate-500">
-                اتصال به درگاه پرداخت پس از دریافت API مربوطه فعال میشود.
+                بعد از تایید اطلاعات، به درگاه پرداخت هدایت میشوید.
               </p>
             </section>
 
@@ -371,22 +420,34 @@ export default function CheckoutPage() {
               </div>
             </dl>
 
-            <div className="mt-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-800">
+            <div className="mt-6 flex gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs leading-6 text-rose-800">
               <Info className="mt-0.5 size-4 shrink-0" />
               <p>
-                ثبت نهایی سفارش و پرداخت تا اتصال API مربوطه غیرفعال است.
-                اطلاعات واردشده ذخیره نمیشوند.
+                با کلیک روی دکمه پرداخت، سفارشتان آماده و به درگاه امن بانکی
+                هدایت میشوید.
               </p>
             </div>
 
             <Button
-              type="button"
+              type="submit"
+              form="checkout-form"
               size="lg"
-              disabled
-              title="ثبت سفارش پس از اتصال API فعال میشود"
+              disabled={!isLoggedIn || !accepted || isSubmitting}
+              title={
+                !isLoggedIn
+                  ? "برای پرداخت ابتدا وارد شوید"
+                  : !accepted
+                    ? "برای ادامه، قوانین را بپذیرید"
+                    : "پرداخت سفارش"
+              }
               className="mt-5 h-12 w-full bg-rose-600 text-white hover:bg-rose-700"
             >
-              <Lock className="size-4" /> ثبت و پرداخت سفارش
+              {isSubmitting ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <Lock className="size-4" />
+              )}
+              {isSubmitting ? "در حال اتصال به درگاه..." : "پرداخت سفارش"}
             </Button>
 
             <div className="mt-6 space-y-3 border-t border-rose-100 pt-5">
