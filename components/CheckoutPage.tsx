@@ -51,7 +51,7 @@ function formatPrice(price: number) {
 export default function CheckoutPage() {
   const items = useCartStore((state) => state.items);
   const hasHydrated = useCartStore((state) => state.hasHydrated);
-  const initializeCart = useCartStore((state) => state.initialize);
+  const verifyOrder = useCartStore((state) => state.verifyOrder);
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const [authDismissed, setAuthDismissed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -106,16 +106,14 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
 
     try {
-      let orderId = useCartStore.getState().orderId;
+      // Only GET requests here: a stale id must not create a second order.
+      const userId = useAuthStore.getState().user?.id;
+      const orderId = await verifyOrder(userId ? Number(userId) : null);
 
       if (orderId == null) {
-        const userId = useAuthStore.getState().user?.id;
-        await initializeCart(userId ? Number(userId) : null);
-        orderId = useCartStore.getState().orderId;
-      }
-
-      if (orderId == null) {
-        throw new Error("سفارش یافت نشد؛ لطفاً دوباره سبد خرید را بررسی کنید");
+        throw new Error(
+          "سفارش معتبری یافت نشد؛ لطفاً سبد خرید را دوباره بررسی کنید",
+        );
       }
 
       const origin = window.location.origin;

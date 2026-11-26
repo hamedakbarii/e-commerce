@@ -59,6 +59,12 @@ export function getSessionId(): string {
   return sessionId;
 }
 
+export function setSessionId(sessionId: string) {
+  if (typeof window !== "undefined" && sessionId) {
+    window.localStorage.setItem(SESSION_KEY, sessionId);
+  }
+}
+
 function getErrorMessage(data: unknown, fallback: string) {
   if (!data || typeof data !== "object") return fallback;
   const body = data as { message?: string; error?: string; errors?: unknown };
@@ -105,6 +111,9 @@ export const cartService = {
   getCartBySession: (sessionId: string) =>
     requestOrNull<ShoppingCart>(`ShoppingCart/session/${sessionId}`),
 
+  getCartByUser: (userId: number) =>
+    requestOrNull<ShoppingCart>(`ShoppingCart/user/${userId}`),
+
   createCart: (sessionId: string, userId: number | null) =>
     request<number>("ShoppingCart", {
       method: "POST",
@@ -119,6 +128,10 @@ export const cartService = {
 
   getOrderBySession: (sessionId: string) =>
     requestOrNull<Order>(`Order/session/${sessionId}`),
+
+  getOrderById: (orderId: number) => requestOrNull<Order>(`Order/${orderId}`),
+
+  getOrders: () => requestOrNull<Order[]>("Order"),
 
   createOrder: (shoppingCartId: number) =>
     request<number>("Order", {

@@ -5,6 +5,7 @@ import { productService } from "@/services/productService";
 import {
   cartService,
   getSessionId,
+  setSessionId,
   type Order,
   type OrderItem,
 } from "@/services/cartService";
@@ -29,6 +30,8 @@ interface CartStore {
   hasHydrated: boolean;
   setHasHydrated: (value: boolean) => void;
   initialize: (userId?: number | null) => Promise<void>;
+  /** Resolves an existing order with GET requests only (never creates one). */
+  verifyOrder: (userId?: number | null) => Promise<number | null>;
   addItem: (item: CartItem) => Promise<void>;
   removeItem: (id: string) => Promise<void>;
   updateQuantity: (id: string, quantity: number) => Promise<void>;
@@ -115,15 +118,59 @@ export const useCartStore = create<CartStore>()(
         return result;
       };
 
-      /** Ensures a shopping cart + order exist for the current session. */
-      const ensureOrderId = async (userId?: number | null): Promise<number | null> => {
-        const sessionId = getSessionId();
+      /** Finds an existing order before creating a new one. */
+      const findOrder = async (
+        sessionId: string,
+        cartId: number | null,
+        userId?: number | null,
+      ): Promise<Order | null> => {
+        const bySession = await cartService
+          .getOrderBySession(sessionId)
+          .catch(() => null);
+        if (bySession) return bySession;
+
+        // GET /api/Order is user-scoped and returns 401 for guests; only call
+        // it when we actually have a logged-in user.
+        if (userId == null) return null;
+
+        const orders = await cartService.getOrders().catch(() => null);
+        if (orders && cartId != null) {
+          const match = orders.find((order) => order.shoppingCartId === cartId);
+          if (match) return match;
+        }
+
+        return null;
+      };
+
+      /** Resolves the cart + order ids, preferring existing server records. */
+      const ensureOrderId = async (
+        userId?: number | null,
+      ): Promise<number | null> => {
+        let { cartId, orderId } = get();
+        if (orderId != null) return orderId;
+
+        let sessionId = getSessionId();
         if (!sessionId) return null;
 
-        let { cartId, orderId } = get();
+        if (cartId == null && userId != null) {
+          const userCart = await cartService
+            .getCartByUser(userId)
+            .catch(() => null);
+
+          if (userCart?.id != null) {
+            cartId = userCart.id;
+            if (userCart.sessionId) {
+              sessionId = userCart.sessionId;
+              setSessionId(sessionId);
+            }
+            set({ cartId });
+          }
+        }
 
         if (cartId == null) {
-          const cart = await cartService.getCartBySession(sessionId);
+          const cart = await cartService
+            .getCartBySession(sessionId)
+            .catch(() => null);
           cartId = cart?.id ?? null;
 
           if (cartId == null) {
@@ -133,29 +180,49 @@ export const useCartStore = create<CartStore>()(
           set({ cartId });
         }
 
-        if (userId != null && cartId != null) {
+        if (cartId == null) return null;
+
+        if (userId != null) {
           await cartService.linkUser(cartId, userId).catch(() => undefined);
         }
 
-        if (orderId == null && cartId != null) {
-          const order = await cartService.getOrderBySession(sessionId);
-          orderId = order?.id ?? null;
-
-          if (orderId == null) {
-            orderId = await cartService.createOrder(cartId);
-          }
-
+        const order = await findOrder(sessionId, cartId, userId);
+        if (order) {
+          orderId = order.id;
+          set({ orderId, cartId: order.shoppingCartId });
+        } else {
+          orderId = await cartService.createOrder(cartId);
           set({ orderId });
         }
 
         return orderId;
       };
 
-      const refreshFromServer = async () => {
+      /** Pushes local-only items into the server order before refreshing. */
+      const syncLocalItems = async (order: Order) => {
+        const serverProductIds = new Set(
+          order.orderItems.map((item) => item.productId),
+        );
+        const missing = get().items.filter(
+          (item) => !serverProductIds.has(Number(item.id)) && item.pendingSync,
+        );
+
+        for (const item of missing) {
+          await cartService
+            .addItem(order.id, Number(item.id), item.quantity)
+            .catch(() => undefined);
+        }
+      };
+
+      const refreshFromServer = async (
+        existing?: Order | null,
+        userId?: number | null,
+      ) => {
         const sessionId = getSessionId();
         if (!sessionId) return;
 
-        const order = await cartService.getOrderBySession(sessionId);
+        const order =
+          existing ?? (await findOrder(sessionId, get().cartId, userId));
         if (!order) return;
 
         const serverItems = await toCartItems(order, get().items);
@@ -194,6 +261,45 @@ export const useCartStore = create<CartStore>()(
         hasHydrated: false,
         setHasHydrated: (value) => set({ hasHydrated: value }),
 
+        verifyOrder: async (userId) => {
+          let sessionId = getSessionId();
+          let { cartId } = get();
+          const { orderId } = get();
+
+          if (userId != null && cartId == null) {
+            const userCart = await cartService
+              .getCartByUser(userId)
+              .catch(() => null);
+
+            if (userCart?.id != null) {
+              cartId = userCart.id;
+              if (userCart.sessionId) {
+                sessionId = userCart.sessionId;
+                setSessionId(sessionId);
+              }
+            }
+          }
+
+          if (orderId != null && userId != null) {
+            // Order/{id} is user-scoped; calling it as a guest yields 401.
+            const exact = await cartService
+              .getOrderById(orderId)
+              .catch(() => null);
+
+            if (exact) {
+              set({ orderId: exact.id, cartId: exact.shoppingCartId });
+              return exact.id;
+            }
+          }
+
+          // GET-only fallback: never create a new order while paying.
+          const order = await findOrder(sessionId, cartId, userId);
+          if (!order) return null;
+
+          set({ orderId: order.id, cartId: order.shoppingCartId });
+          return order.id;
+        },
+
         initialize: async (userId) => {
           if (typeof window === "undefined") return;
 
@@ -201,29 +307,70 @@ export const useCartStore = create<CartStore>()(
 
           try {
             await runExclusive(async () => {
-              const orderId = await ensureOrderId(userId);
-              if (orderId == null) return;
+              let sessionId = getSessionId();
+              let { cartId } = get();
+              const { orderId } = get();
 
-              const sessionId = getSessionId();
-              const order = await cartService.getOrderBySession(sessionId);
-              if (!order) return;
+              // Verify the stored id with GET before considering a new order.
+              // Order/{id} needs a token, so guests go straight to session lookup.
+              let exact: Order | null = null;
+              if (orderId != null && userId != null) {
+                exact = await cartService
+                  .getOrderById(orderId)
+                  .catch(() => null);
+              }
+              let order: Order | null =
+                exact ??
+                (orderId != null
+                  ? await findOrder(sessionId, cartId, userId)
+                  : null);
 
-              // Push items that only exist locally (e.g. added while offline).
-              const serverProductIds = new Set(
-                order.orderItems.map((item) => item.productId),
-              );
-              const pending = get().items.filter(
-                (item) =>
-                  item.pendingSync && !serverProductIds.has(Number(item.id)),
-              );
+              const hasItems =
+                !!order && order.orderItems.length > 0 && order.totalAmount > 0;
 
-              for (const item of pending) {
-                await cartService
-                  .addItem(order.id, Number(item.id), item.quantity)
-                  .catch(() => undefined);
+              // Only fall back to the user's older cart when the current order
+              // cannot be paid (empty or stale); otherwise keep its real id.
+              if (userId != null && !hasItems) {
+                const userCart = await cartService
+                  .getCartByUser(userId)
+                  .catch(() => null);
+
+                if (userCart?.id != null && userCart.id !== cartId) {
+                  cartId = userCart.id;
+                  if (userCart.sessionId) {
+                    sessionId = userCart.sessionId;
+                    setSessionId(sessionId);
+                  }
+                  order = await findOrder(sessionId, cartId, userId);
+                  set({ cartId, orderId: order?.id ?? null });
+                }
               }
 
-              await refreshFromServer();
+              if (order) {
+                set({ orderId: order.id, cartId: order.shoppingCartId });
+                await syncLocalItems(order);
+                await refreshFromServer(order, userId);
+                return;
+              }
+
+              // Stale id: drop it so a later add can create a fresh order.
+              // Checkout itself must not POST.
+              set({ orderId: null });
+
+              const resolved = await ensureOrderId(userId);
+              if (resolved == null) return;
+
+              const freshExact =
+                userId != null
+                  ? await cartService.getOrderById(resolved).catch(() => null)
+                  : null;
+              const fresh =
+                freshExact ??
+                (await findOrder(getSessionId(), get().cartId, userId));
+              if (!fresh) return;
+
+              await syncLocalItems(fresh);
+              await refreshFromServer(fresh, userId);
             });
           } catch (error) {
             console.error("cart initialize error:", error);
@@ -342,7 +489,11 @@ export const useCartStore = create<CartStore>()(
     },
     {
       name: "cart-storage", // persists in localStorage
-      partialize: (state) => ({ items: state.items }),
+      partialize: (state) => ({
+        items: state.items,
+        cartId: state.cartId,
+        orderId: state.orderId,
+      }),
       onRehydrateStorage: () => (state) => state?.setHasHydrated(true),
     },
   ),

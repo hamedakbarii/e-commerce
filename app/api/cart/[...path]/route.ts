@@ -22,11 +22,22 @@ async function proxy(request: NextRequest, segments: string[]) {
   }
 
   const target = `${API_URL}/${segments.join("/")}${request.nextUrl.search}`;
-  const init: RequestInit = { method: request.method, cache: "no-store" };
+  const headers: Record<string, string> = {};
+  const token = request.cookies.get("auth_token")?.value;
+
+  if (token?.split(".").length === 3) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  const init: RequestInit = {
+    method: request.method,
+    cache: "no-store",
+    headers,
+  };
 
   if (request.method !== "GET" && request.method !== "HEAD") {
     const body = await request.text();
-    init.headers = { "Content-Type": "application/json" };
+    headers["Content-Type"] = "application/json";
     init.body = body || undefined;
   }
 
