@@ -129,9 +129,15 @@ export const useCartStore = create<CartStore>()(
           .catch(() => null);
         if (bySession) return bySession;
 
-        // GET /api/Order is user-scoped and returns 401 for guests; only call
-        // it when we actually have a logged-in user.
+        // Order lookups are user-scoped and return 401 for guests.
         if (userId == null) return null;
+
+        if (cartId != null) {
+          const active = await cartService
+            .getActiveOrderByCart(cartId)
+            .catch(() => null);
+          if (active) return active;
+        }
 
         const orders = await cartService.getOrders().catch(() => null);
         if (orders && cartId != null) {
@@ -196,6 +202,51 @@ export const useCartStore = create<CartStore>()(
         }
 
         return orderId;
+      };
+
+      /** Loads an order by id, falling back to session/user lookups. */
+      const loadOrder = async (
+        orderId: number,
+        sessionId: string,
+        cartId: number | null,
+        userId?: number | null,
+      ): Promise<Order | null> => {
+        const exact =
+          userId != null
+            ? await cartService.getOrderById(orderId).catch(() => null)
+            : null;
+
+        return exact ?? (await findOrder(sessionId, cartId, userId));
+      };
+
+      /** Only Pending (status 1) orders accept item changes and payment. */
+      const ensurePendingOrder = async (
+        userId?: number | null,
+      ): Promise<number | null> => {
+        const orderId = await ensureOrderId(userId);
+        if (orderId == null) return null;
+
+        const { cartId } = get();
+        const order = await loadOrder(orderId, getSessionId(), cartId, userId);
+        if (!order) return null;
+
+        if (order.status === 1) {
+          // The verified order can differ from the stored id: a session lookup
+          // may return a newer pending order. Always use the one we verified.
+          if (order.id !== orderId) {
+            set({ orderId: order.id, cartId: order.shoppingCartId });
+          }
+          return order.id;
+        }
+
+        // The backend returns the existing pending order (or creates one) for
+        // this cart, so an old paid/processing order can be replaced safely.
+        const freshId = await cartService.createOrder(order.shoppingCartId);
+        if (freshId != null) {
+          set({ orderId: freshId, cartId: order.shoppingCartId });
+        }
+
+        return freshId ?? null;
       };
 
       /** Pushes local-only items into the server order before refreshing. */
@@ -280,21 +331,23 @@ export const useCartStore = create<CartStore>()(
             }
           }
 
-          if (orderId != null && userId != null) {
-            // Order/{id} is user-scoped; calling it as a guest yields 401.
-            const exact = await cartService
-              .getOrderById(orderId)
-              .catch(() => null);
-
-            if (exact) {
-              set({ orderId: exact.id, cartId: exact.shoppingCartId });
-              return exact.id;
-            }
-          }
-
-          // GET-only fallback: never create a new order while paying.
-          const order = await findOrder(sessionId, cartId, userId);
+          const order =
+            orderId != null
+              ? await loadOrder(orderId, sessionId, cartId, userId)
+              : await findOrder(sessionId, cartId, userId);
           if (!order) return null;
+
+          // A paid/processing order cannot be paid again; switch to the
+          // pending order the backend returns for the same cart.
+          if (order.status !== 1) {
+            const freshId = await cartService
+              .createOrder(order.shoppingCartId)
+              .catch(() => null);
+            if (freshId == null) return null;
+
+            set({ orderId: freshId, cartId: order.shoppingCartId });
+            return freshId;
+          }
 
           set({ orderId: order.id, cartId: order.shoppingCartId });
           return order.id;
@@ -325,24 +378,70 @@ export const useCartStore = create<CartStore>()(
                   ? await findOrder(sessionId, cartId, userId)
                   : null);
 
+              // Items can only be changed on a Pending order.
+              if (order && order.status !== 1) {
+                const freshId = await cartService
+                  .createOrder(order.shoppingCartId)
+                  .catch(() => null);
+
+                if (freshId != null) {
+                  set({ orderId: freshId, cartId: order.shoppingCartId });
+                  order = await loadOrder(
+                    freshId,
+                    sessionId,
+                    order.shoppingCartId,
+                    userId,
+                  );
+                } else {
+                  set({ orderId: null });
+                  order = null;
+                }
+              }
+
               const hasItems =
                 !!order && order.orderItems.length > 0 && order.totalAmount > 0;
 
-              // Only fall back to the user's older cart when the current order
-              // cannot be paid (empty or stale); otherwise keep its real id.
-              if (userId != null && !hasItems) {
+              if (userId != null) {
                 const userCart = await cartService
                   .getCartByUser(userId)
                   .catch(() => null);
+                const userOrder =
+                  userCart?.id != null
+                    ? await findOrder(
+                        userCart.sessionId || sessionId,
+                        userCart.id,
+                        userId,
+                      )
+                    : null;
+                const userOrderUsable =
+                  !!userOrder &&
+                  (userOrder.totalAmount > 0 ||
+                    userOrder.orderItems.length === 0);
 
-                if (userCart?.id != null && userCart.id !== cartId) {
+                // Prefer the user's own order when it can be paid; keep the
+                // current one if the user only has an old, stale order.
+                if (
+                  userCart?.id != null &&
+                  userCart.id !== cartId &&
+                  (userOrderUsable || !hasItems)
+                ) {
                   cartId = userCart.id;
                   if (userCart.sessionId) {
                     sessionId = userCart.sessionId;
                     setSessionId(sessionId);
                   }
-                  order = await findOrder(sessionId, cartId, userId);
+                  order = userOrder;
                   set({ cartId, orderId: order?.id ?? null });
+                } else if (hasItems && cartId != null) {
+                  // Let a guest cart become editable for a user without one.
+                  const currentCart = await cartService
+                    .getCartBySession(sessionId)
+                    .catch(() => null);
+                  if (currentCart?.userId == null) {
+                    await cartService
+                      .linkUser(cartId, userId)
+                      .catch(() => undefined);
+                  }
                 }
               }
 
@@ -397,7 +496,7 @@ export const useCartStore = create<CartStore>()(
 
           try {
             await runExclusive(async () => {
-              const orderId = await ensureOrderId();
+              const orderId = await ensurePendingOrder();
               if (orderId == null) return;
 
               await cartService.addItem(orderId, Number(item.id), item.quantity);

@@ -15,6 +15,7 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
+import { addressService } from "@/services/addressService";
 import { getFileUrl } from "@/services/fileStoreService";
 import { paymentService } from "@/services/paymentService";
 import { useAuthStore } from "@/store/authStore";
@@ -113,6 +114,17 @@ export default function CheckoutPage() {
       if (orderId == null) {
         throw new Error(
           "سفارش معتبری یافت نشد؛ لطفاً سبد خرید را دوباره بررسی کنید",
+        );
+      }
+
+      // Save the shipping address when the backend lets us edit this order.
+      // A failure here must not block reaching the payment gateway.
+      try {
+        await addressService.saveOrderShippingAddress(orderId, form);
+      } catch (error) {
+        console.error("shipping address error:", error);
+        toast.warning(
+          "نشانی روی سفارش ذخیره نشد، اما میتوانید پرداخت را ادامه دهید",
         );
       }
 

@@ -131,6 +131,9 @@ export const cartService = {
 
   getOrderById: (orderId: number) => requestOrNull<Order>(`Order/${orderId}`),
 
+  getActiveOrderByCart: (cartId: number) =>
+    requestOrNull<Order>(`Order/cart/${cartId}/active`),
+
   getOrders: () => requestOrNull<Order[]>("Order"),
 
   createOrder: (shoppingCartId: number) =>
