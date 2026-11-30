@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -95,8 +95,9 @@ export default function CheckoutPage() {
   const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
     null,
   );
+  const formTouchedRef = useRef(false);
 
-  // Load the signed-in user's previous addresses for the checkout form.
+  // Load the signed-in user's previous addresses and preselect the default one.
   useEffect(() => {
     if (!isLoggedIn) return;
 
@@ -105,7 +106,19 @@ export default function CheckoutPage() {
     addressService
       .getAddresses()
       .then((addresses) => {
-        if (!cancelled) setSavedAddresses(addresses);
+        if (cancelled) return;
+
+        setSavedAddresses(
+          [...addresses].sort(
+            (a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)),
+          ),
+        );
+
+        const defaultAddress = addresses.find((address) => address.isDefault);
+        if (!defaultAddress || formTouchedRef.current) return;
+
+        setSelectedAddressId(defaultAddress.id);
+        setForm(formFromAddress(defaultAddress));
       })
       .catch((error) => {
         if (!cancelled) console.error("addresses error:", error);
@@ -134,6 +147,7 @@ export default function CheckoutPage() {
   const setField = (field: keyof ShippingForm, value: string) => {
     // Editing the fields detaches the form from the saved address it came from,
     // so submitting creates a new address instead of reusing the old one.
+    formTouchedRef.current = true;
     setSelectedAddressId(null);
     setForm((current) => ({ ...current, [field]: value }));
   };
@@ -144,6 +158,7 @@ export default function CheckoutPage() {
   };
 
   const startNewAddress = () => {
+    formTouchedRef.current = true;
     setSelectedAddressId(null);
     setForm(formFromUser());
   };
@@ -362,8 +377,15 @@ export default function CheckoutPage() {
                           }`}
                         >
                           <span className="flex items-center justify-between gap-2">
-                            <span className="font-extrabold text-slate-900">
-                              {address.title || "نشانی"}
+                            <span className="flex items-center gap-1.5">
+                              <span className="font-extrabold text-slate-900">
+                                {address.title || "نشانی"}
+                              </span>
+                              {address.isDefault && (
+                                <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                                  پیش‌فرض
+                                </span>
+                              )}
                             </span>
                             <span
                               className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
