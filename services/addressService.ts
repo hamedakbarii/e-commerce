@@ -17,6 +17,18 @@ export interface ShippingDetails {
   address: string;
 }
 
+export interface SavedAddress {
+  id: number;
+  title?: string | null;
+  recipientName?: string | null;
+  province?: string | null;
+  city?: string | null;
+  postalCode?: string | null;
+  addressLine?: string | null;
+  mobileNumber?: string | null;
+  isDefault?: boolean;
+}
+
 interface AddressPayload {
   title: string;
   recipientName: string;
@@ -27,6 +39,42 @@ interface AddressPayload {
   mobileNumber: string;
   isDefault: boolean;
 }
+
+function asAddressList(value: unknown): unknown[] {
+  if (Array.isArray(value)) return value;
+
+  if (value && typeof value === "object") {
+    const body = value as { data?: unknown; items?: unknown };
+    return asAddressList(body.data ?? body.items);
+  }
+
+  return [];
+}
+
+function normalizeAddresses(data: unknown): SavedAddress[] {
+  const list = asAddressList(data);
+
+  return list.flatMap((address) => {
+    if (!address || typeof address !== "object") return [];
+
+    const raw = address as SavedAddress;
+    const id = Number(raw.id);
+    if (!Number.isInteger(id)) return [];
+
+    return [{ ...raw, id }];
+  });
+}
+
+const getAddresses = async (): Promise<SavedAddress[]> => {
+  const response = await fetch("/api/addresses", { cache: "no-store" });
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(getErrorMessage(data, "دریافت نشانی‌های قبلی ناموفق بود"));
+  }
+
+  return normalizeAddresses(data);
+};
 
 const createAddress = async (payload: AddressPayload): Promise<number> => {
   const response = await fetch("/api/addresses", {
@@ -48,7 +96,10 @@ const createAddress = async (payload: AddressPayload): Promise<number> => {
   return addressId;
 };
 
-const attachToOrder = async (orderId: number, addressId: number) => {
+const attachOrderShippingAddress = async (
+  orderId: number,
+  addressId: number,
+) => {
   const response = await fetch(`/api/order/${orderId}/shipping-address`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
@@ -63,8 +114,13 @@ const attachToOrder = async (orderId: number, addressId: number) => {
   }
 };
 
-/** Saves the checkout form as an address and attaches it to the order. */
+/** Reads the signed-in user's previously saved addresses. */
 export const addressService = {
+  getAddresses,
+
+  attachOrderShippingAddress,
+
+  /** Saves the checkout form as an address and attaches it to the order. */
   saveOrderShippingAddress: async (
     orderId: number,
     details: ShippingDetails,
@@ -84,6 +140,6 @@ export const addressService = {
       isDefault: false,
     });
 
-    await attachToOrder(orderId, addressId);
+    await attachOrderShippingAddress(orderId, addressId);
   },
 };

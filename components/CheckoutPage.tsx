@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
   Check,
@@ -15,7 +15,10 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { toast } from "sonner";
-import { addressService } from "@/services/addressService";
+import {
+  addressService,
+  type SavedAddress,
+} from "@/services/addressService";
 import { getFileUrl } from "@/services/fileStoreService";
 import { paymentService } from "@/services/paymentService";
 import { useAuthStore } from "@/store/authStore";
@@ -45,6 +48,36 @@ const emptyForm: ShippingForm = {
   address: "",
 };
 
+// authStore hydrates synchronously from localStorage on the client.
+function formFromUser(): ShippingForm {
+  const user = useAuthStore.getState().user;
+  if (!user) return emptyForm;
+
+  const isPhone = /^09\d{9}$/.test(user.name);
+
+  return {
+    ...emptyForm,
+    fullName: isPhone ? "" : user.name,
+    mobile: isPhone ? user.name : "",
+  };
+}
+
+function formFromAddress(address: SavedAddress): ShippingForm {
+  const province = address.province?.trim() ?? "";
+  const city = address.city?.trim() ?? "";
+
+  return {
+    fullName: address.recipientName ?? "",
+    mobile: address.mobileNumber ?? "",
+    postalCode: address.postalCode ?? "",
+    city:
+      province && city && province !== city
+        ? `${province} / ${city}`
+        : city || province,
+    address: address.addressLine ?? "",
+  };
+}
+
 function formatPrice(price: number) {
   return new Intl.NumberFormat("fa-IR").format(price);
 }
@@ -56,20 +89,32 @@ export default function CheckoutPage() {
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
   const [authDismissed, setAuthDismissed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [form, setForm] = useState<ShippingForm>(() => {
-    // authStore hydrates synchronously from localStorage on the client.
-    const user = useAuthStore.getState().user;
-    if (!user) return emptyForm;
-
-    const isPhone = /^09\d{9}$/.test(user.name);
-
-    return {
-      ...emptyForm,
-      fullName: isPhone ? "" : user.name,
-      mobile: isPhone ? user.name : "",
-    };
-  });
+  const [form, setForm] = useState<ShippingForm>(formFromUser);
   const [accepted, setAccepted] = useState(false);
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
+    null,
+  );
+
+  // Load the signed-in user's previous addresses for the checkout form.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+
+    let cancelled = false;
+
+    addressService
+      .getAddresses()
+      .then((addresses) => {
+        if (!cancelled) setSavedAddresses(addresses);
+      })
+      .catch((error) => {
+        if (!cancelled) console.error("addresses error:", error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn]);
 
   const showAuthModal = hasHydrated && !isLoggedIn && !authDismissed;
 
@@ -87,7 +132,20 @@ export default function CheckoutPage() {
   };
 
   const setField = (field: keyof ShippingForm, value: string) => {
+    // Editing the fields detaches the form from the saved address it came from,
+    // so submitting creates a new address instead of reusing the old one.
+    setSelectedAddressId(null);
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const applySavedAddress = (address: SavedAddress) => {
+    setSelectedAddressId(address.id);
+    setForm(formFromAddress(address));
+  };
+
+  const startNewAddress = () => {
+    setSelectedAddressId(null);
+    setForm(formFromUser());
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -117,10 +175,18 @@ export default function CheckoutPage() {
         );
       }
 
-      // Save the shipping address when the backend lets us edit this order.
-      // A failure here must not block reaching the payment gateway.
+      // Attach the selected saved address, or save the form as a new one,
+      // when the backend lets us edit this order. A failure here must not
+      // block reaching the payment gateway.
       try {
-        await addressService.saveOrderShippingAddress(orderId, form);
+        if (selectedAddressId != null) {
+          await addressService.attachOrderShippingAddress(
+            orderId,
+            selectedAddressId,
+          );
+        } else {
+          await addressService.saveOrderShippingAddress(orderId, form);
+        }
       } catch (error) {
         console.error("shipping address error:", error);
         toast.warning(
@@ -263,6 +329,76 @@ export default function CheckoutPage() {
               <h2 className="flex items-center gap-2 text-lg font-black">
                 <MapPin className="size-5 text-rose-600" /> اطلاعات ارسال
               </h2>
+
+              {isLoggedIn && savedAddresses.length > 0 && (
+                <div className="mt-5 rounded-2xl border border-rose-100 bg-[#fffafb] p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-extrabold">نشانی‌های قبلی</p>
+                    {selectedAddressId !== null && (
+                      <button
+                        type="button"
+                        onClick={startNewAddress}
+                        className="text-xs font-bold text-rose-600 hover:underline"
+                      >
+                        ثبت نشانی جدید
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {savedAddresses.map((address) => {
+                      const isSelected = address.id === selectedAddressId;
+
+                      return (
+                        <button
+                          key={address.id}
+                          type="button"
+                          onClick={() => applySavedAddress(address)}
+                          aria-pressed={isSelected}
+                          className={`rounded-2xl border p-4 text-right text-xs leading-6 transition ${
+                            isSelected
+                              ? "border-rose-500 bg-white shadow-sm"
+                              : "border-rose-100 bg-white hover:border-rose-300"
+                          }`}
+                        >
+                          <span className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-slate-900">
+                              {address.title || "نشانی"}
+                            </span>
+                            <span
+                              className={`flex size-4 shrink-0 items-center justify-center rounded-full border ${
+                                isSelected
+                                  ? "border-rose-600 bg-rose-600 text-white"
+                                  : "border-slate-300 bg-white"
+                              }`}
+                            >
+                              {isSelected && <Check className="size-3" />}
+                            </span>
+                          </span>
+                          <span className="mt-2 block text-slate-600">
+                            {[address.province, address.city]
+                              .filter(Boolean)
+                              .filter(
+                                (part, index, parts) =>
+                                  parts.indexOf(part) === index,
+                              )
+                              .join(" / ")}
+                            {address.addressLine ? `، ${address.addressLine}` : ""}
+                          </span>
+                          <span className="mt-1 block text-slate-400">
+                            {[address.recipientName, address.mobileNumber]
+                              .filter(Boolean)
+                              .join(" • ")}
+                            {address.postalCode
+                              ? ` • کد پستی ${address.postalCode}`
+                              : ""}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               <form
                 id="checkout-form"
