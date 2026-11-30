@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -21,7 +21,9 @@ import {
 import Logo from "./Logo";
 import Searchbar from "./Searchbar";
 import {
+  FaBox,
   FaCartShopping,
+  FaHeart,
   FaUser,
   FaSignOutAlt,
   FaTachometerAlt,
@@ -73,10 +75,33 @@ const Header = () => {
   const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileCategoriesOpen, setMobileCategoriesOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
   const totalItems = useCartStore((state) =>
     state.items.reduce((total, item) => total + item.quantity, 0),
   );
-  const { isLoggedIn, logout, isAdmin } = useAuthStore();
+  const { isLoggedIn, user, logout, isAdmin } = useAuthStore();
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (!profileMenuRef.current?.contains(event.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setProfileMenuOpen(false);
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [profileMenuOpen]);
   const { data: topBarBanners } = useFileStoreBanners(1);
   const topBarBanner = topBarBanners?.[0];
 
@@ -162,9 +187,66 @@ const Header = () => {
           </Link>
           {isLoggedIn ? (
             <>
-              <Link href="/profile" className="flex size-10 items-center justify-center rounded-xl border border-slate-100 hover:bg-rose-50 hover:text-rose-600" aria-label="حساب کاربری">
-                <FaUser size={16} />
-              </Link>
+              <div ref={profileMenuRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setProfileMenuOpen((current) => !current)}
+                  aria-haspopup="menu"
+                  aria-expanded={profileMenuOpen}
+                  aria-label="منوی حساب کاربری"
+                  className={`flex size-10 items-center justify-center rounded-xl border transition ${profileMenuOpen ? "border-rose-200 bg-rose-50 text-rose-600" : "border-slate-100 hover:bg-rose-50 hover:text-rose-600"}`}
+                >
+                  <FaUser size={16} />
+                </button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute left-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-rose-100 bg-white p-2 shadow-2xl shadow-slate-900/10"
+                  >
+                    <div className="border-b border-slate-100 px-3 pb-3 pt-2">
+                      <p className="text-[11px] text-slate-400">خوش آمدید</p>
+                      <p className="mt-1 truncate text-sm font-extrabold text-slate-900">
+                        {user?.name ?? "کاربر آشاپ"}
+                      </p>
+                    </div>
+
+                    <Link
+                      href="/profile"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="mt-1 flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <FaUser size={14} className="text-rose-500" /> حساب کاربری
+                    </Link>
+                    <Link
+                      href="/profile/orders"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <FaBox size={14} className="text-rose-500" /> سفارش‌های من
+                    </Link>
+                    <Link
+                      href="/profile/favorites"
+                      role="menuitem"
+                      onClick={() => setProfileMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
+                    >
+                      <FaHeart size={14} className="text-rose-500" /> علاقه‌مندی‌ها
+                    </Link>
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={handleLogout}
+                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                    >
+                      <FaSignOutAlt size={14} /> خروج از حساب
+                    </button>
+                  </div>
+                )}
+              </div>
               <button onClick={handleLogout} className="hidden size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-red-500 sm:flex" aria-label="خروج">
                 <FaSignOutAlt size={16} />
               </button>

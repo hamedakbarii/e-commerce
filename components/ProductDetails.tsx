@@ -19,8 +19,11 @@ import {
   Truck,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useProduct, useProducts } from "@/hooks/useProducts";
 import { useCartStore } from "@/store/cartStore";
+import { useAuthStore } from "@/store/authStore";
+import { profileService } from "@/services/profileService";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -128,7 +131,44 @@ export default function ProductDetails({ productId }: { productId: number }) {
   const [quantity, setQuantity] = useState(1);
   const [selectedColor, setSelectedColor] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<"description" | "features" | "shipping">("description");
-  const [isFavorite, setIsFavorite] = useState(false);
+
+  const queryClient = useQueryClient();
+  const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const { data: favorites = [] } = useQuery({
+    queryKey: ["favorites"],
+    queryFn: profileService.getFavorites,
+    enabled: isLoggedIn,
+    retry: false,
+  });
+  const isFavorite = favorites.some((item) => item.id === productId);
+
+  const favoriteMutation = useMutation({
+    mutationFn: (next: boolean) =>
+      next
+        ? profileService.addFavorite(productId)
+        : profileService.removeFavorite(productId),
+    onSuccess: (_, next) => {
+      toast.success(
+        next ? "به علاقه‌مندی‌ها اضافه شد" : "از علاقه‌مندی‌ها حذف شد",
+      );
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
+    },
+    onError: (mutationError) =>
+      toast.error(
+        mutationError instanceof Error
+          ? mutationError.message
+          : "عملیات علاقه‌مندی ناموفق بود",
+      ),
+  });
+
+  const toggleFavorite = () => {
+    if (!isLoggedIn) {
+      toast.error("برای افزودن به علاقه‌مندی‌ها ابتدا وارد شوید");
+      return;
+    }
+
+    favoriteMutation.mutate(!isFavorite);
+  };
 
   const images = useMemo(() => {
     if (!product) return [];
@@ -248,7 +288,8 @@ export default function ProductDetails({ productId }: { productId: number }) {
               <div className="absolute left-5 top-5 flex gap-2">
                 <button
                   type="button"
-                  onClick={() => setIsFavorite((current) => !current)}
+                  onClick={toggleFavorite}
+                  disabled={favoriteMutation.isPending}
                   className={`flex size-10 items-center justify-center rounded-full border bg-white shadow-sm transition ${isFavorite ? "border-red-200 text-red-500" : "border-slate-200 text-slate-500 hover:text-red-500"}`}
                   aria-label={isFavorite ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
                 >
