@@ -1,0 +1,73 @@
+export interface FooterQuickLink {
+  title: string;
+  address: string;
+  isActive: boolean;
+  order: number;
+}
+
+export interface FooterSocialNetwork {
+  type: string;
+  logoAddress: string;
+  address: string;
+  isActive: boolean;
+  order: number;
+}
+
+export interface FooterSettings {
+  logoAddress: string;
+  title: string;
+  landlinePhone: string;
+  mobilePhone: string;
+  quickLinks: FooterQuickLink[];
+  socialNetworks: FooterSocialNetwork[];
+}
+
+interface FooterSettingsResponse {
+  message: string | null;
+  errors: string[];
+  statusCode: number;
+  data: FooterSettings | null;
+}
+
+async function getErrorMessage(response: Response) {
+  const body = await response.json().catch(() => null);
+
+  return body?.error || body?.message || "خطا در دریافت تنظیمات فوتر";
+}
+
+export const settingsService = {
+  getFooterSettings: async (): Promise<FooterSettings | null> => {
+    const response = await fetch("/api/Settings/Footer");
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    const result = (await response.json()) as
+      | FooterSettingsResponse
+      | FooterSettings
+      | null;
+
+    if (result && typeof result === "object" && "data" in result) {
+      return (result as FooterSettingsResponse).data ?? null;
+    }
+
+    return (result as FooterSettings | null) ?? null;
+  },
+  updateFooterSettings: async (payload: FooterSettings) => {
+    const response = await fetch("/api/Settings/Admin/Footer", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(
+        body?.error || body?.message || "خطا در ذخیره تنظیمات فوتر",
+      );
+    }
+
+    return response.json().catch(() => null);
+  },
+};
