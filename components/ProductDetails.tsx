@@ -24,6 +24,7 @@ import { useProduct, useProducts } from "@/hooks/useProducts";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
 import { profileService } from "@/services/profileService";
+import { getGuestSessionId } from "@/lib/guestSession";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 
@@ -134,19 +135,27 @@ export default function ProductDetails({ productId }: { productId: number }) {
 
   const queryClient = useQueryClient();
   const isLoggedIn = useAuthStore((state) => state.isLoggedIn);
+  const guestSessionId = useMemo(
+    () => (isLoggedIn ? "" : getGuestSessionId()),
+    [isLoggedIn],
+  );
   const { data: favorites = [] } = useQuery({
-    queryKey: ["favorites"],
-    queryFn: profileService.getFavorites,
-    enabled: isLoggedIn,
+    queryKey: ["favorites", isLoggedIn ? "user" : guestSessionId],
+    queryFn: () =>
+      profileService.getFavorites(isLoggedIn ? undefined : guestSessionId),
+    enabled: isLoggedIn || Boolean(guestSessionId),
     retry: false,
   });
   const isFavorite = favorites.some((item) => item.id === productId);
 
   const favoriteMutation = useMutation({
-    mutationFn: (next: boolean) =>
-      next
-        ? profileService.addFavorite(productId)
-        : profileService.removeFavorite(productId),
+    mutationFn: (next: boolean) => {
+      const sessionId = isLoggedIn ? undefined : guestSessionId;
+
+      return next
+        ? profileService.addFavorite(productId, sessionId)
+        : profileService.removeFavorite(productId, sessionId);
+    },
     onSuccess: (_, next) => {
       toast.success(
         next ? "به علاقه‌مندی‌ها اضافه شد" : "از علاقه‌مندی‌ها حذف شد",
@@ -162,11 +171,6 @@ export default function ProductDetails({ productId }: { productId: number }) {
   });
 
   const toggleFavorite = () => {
-    if (!isLoggedIn) {
-      toast.error("برای افزودن به علاقه‌مندی‌ها ابتدا وارد شوید");
-      return;
-    }
-
     favoriteMutation.mutate(!isFavorite);
   };
 

@@ -18,7 +18,7 @@ export default function FavoritesPage() {
   const queryClient = useQueryClient();
   const { data: favorites = [], isLoading, error, refetch } = useQuery({
     queryKey: ["favorites"],
-    queryFn: profileService.getFavorites,
+    queryFn: () => profileService.getFavorites(),
     enabled: isLoggedIn,
     retry: false,
   });

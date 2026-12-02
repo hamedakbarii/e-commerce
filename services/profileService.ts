@@ -247,8 +247,13 @@ export const profileService = {
       .filter((order): order is MyOrder => order !== null);
   },
 
-  getFavorites: async (): Promise<FavoriteProduct[]> => {
-    const response = await fetch("/api/favorites", { cache: "no-store" });
+  getFavorites: async (sessionId?: string): Promise<FavoriteProduct[]> => {
+    const response = await fetch(
+      sessionId
+        ? `/api/favorites/session/${encodeURIComponent(sessionId)}`
+        : "/api/favorites",
+      { cache: "no-store" },
+    );
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
@@ -258,10 +263,13 @@ export const profileService = {
     return normalizeFavorites(data);
   },
 
-  addFavorite: async (productId: number) => {
-    const response = await fetch(`/api/favorites/${productId}`, {
-      method: "PUT",
-    });
+  addFavorite: async (productId: number, sessionId?: string) => {
+    const response = await fetch(
+      sessionId
+        ? `/api/favorites/${productId}/session/${encodeURIComponent(sessionId)}`
+        : `/api/favorites/${productId}`,
+      { method: "PUT" },
+    );
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
@@ -269,10 +277,13 @@ export const profileService = {
     }
   },
 
-  removeFavorite: async (productId: number) => {
-    const response = await fetch(`/api/favorites/${productId}`, {
-      method: "DELETE",
-    });
+  removeFavorite: async (productId: number, sessionId?: string) => {
+    const response = await fetch(
+      sessionId
+        ? `/api/favorites/${productId}/session/${encodeURIComponent(sessionId)}`
+        : `/api/favorites/${productId}`,
+      { method: "DELETE" },
+    );
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
