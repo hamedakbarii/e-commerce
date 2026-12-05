@@ -14,6 +14,7 @@ import {
   FaTimes,
   FaTachometerAlt,
   FaTag,
+  FaBookmark,
 } from "@/components/Icons";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
@@ -47,6 +48,7 @@ export default function AdminLayout({
     { name: "داشبورد", href: "/admin", icon: FaTachometerAlt },
     { name: "محصولات", href: "/admin/products", icon: FaBox },
     { name: "دسته‌بندی‌ها", href: "/admin/categories", icon: FaTag },
+    { name: "مقالات", href: "/admin/articles", icon: FaBookmark },
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
     { name: "کاربران", href: "/admin/users", icon: FaUsers },
     { name: "گزارشات", href: "/admin/reports", icon: FaChartLine },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 import {
   FaStore,
   FaGlobe,
@@ -9,11 +10,11 @@ import {
   FaEnvelope,
   FaPalette,
   FaPlug,
-  FaUserCog,
   FaBell,
-  FaLock,
   FaSave,
   FaUndo,
+  FaPlus,
+  FaTrash,
 } from "@/components/Icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,6 +22,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  useFooterSettings,
+  useUpdateFooterSettings,
+} from "@/hooks/useFooterSettings";
+import type {
+  FooterQuickLink,
+  FooterSettings,
+  FooterSocialNetwork,
+} from "@/services/settingsService";
 
 export default function AdminSettings() {
   const [activeTab, setActiveTab] = useState("general");
@@ -63,7 +73,164 @@ export default function AdminSettings() {
     marketingEmails: false,
   });
 
+  const emptyFooterForm: FooterSettings = {
+    logoAddress: "",
+    title: "",
+    landlinePhone: "",
+    mobilePhone: "",
+    quickLinks: [],
+    socialNetworks: [],
+  };
+
+  const [footerForm, setFooterForm] = useState<FooterSettings>(emptyFooterForm);
+  const { data: footerData, isLoading: footerLoading } = useFooterSettings();
+  const updateFooterSettings = useUpdateFooterSettings();
+
+  const [syncedFooterData, setSyncedFooterData] = useState(footerData);
+  if (footerData !== syncedFooterData) {
+    setSyncedFooterData(footerData);
+    if (footerData) {
+      setFooterForm({
+        logoAddress: footerData.logoAddress ?? "",
+        title: footerData.title ?? "",
+        landlinePhone: footerData.landlinePhone ?? "",
+        mobilePhone: footerData.mobilePhone ?? "",
+        quickLinks: (footerData.quickLinks ?? []).map((link, index) => ({
+          title: link.title ?? "",
+          address: link.address ?? "",
+          isActive: link.isActive ?? true,
+          order: Number.isFinite(link.order) ? link.order : index,
+        })),
+        socialNetworks: (footerData.socialNetworks ?? []).map(
+          (social, index) => ({
+            type: social.type ?? "",
+            logoAddress: social.logoAddress ?? "",
+            address: social.address ?? "",
+            isActive: social.isActive ?? true,
+            order: Number.isFinite(social.order) ? social.order : index,
+          }),
+        ),
+      });
+    }
+  }
+
+  const setFooterField = <K extends keyof FooterSettings>(
+    field: K,
+    value: FooterSettings[K],
+  ) => {
+    setFooterForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const updateQuickLink = (
+    index: number,
+    field: keyof FooterQuickLink,
+    value: string | boolean | number,
+  ) => {
+    setFooterForm((current) => ({
+      ...current,
+      quickLinks: current.quickLinks.map((link, i) =>
+        i === index ? { ...link, [field]: value } : link,
+      ),
+    }));
+  };
+
+  const addQuickLink = () => {
+    setFooterForm((current) => ({
+      ...current,
+      quickLinks: [
+        ...current.quickLinks,
+        {
+          title: "",
+          address: "",
+          isActive: true,
+          order: current.quickLinks.length,
+        },
+      ],
+    }));
+  };
+
+  const removeQuickLink = (index: number) => {
+    setFooterForm((current) => ({
+      ...current,
+      quickLinks: current.quickLinks.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateSocialNetwork = (
+    index: number,
+    field: keyof FooterSocialNetwork,
+    value: string | boolean | number,
+  ) => {
+    setFooterForm((current) => ({
+      ...current,
+      socialNetworks: current.socialNetworks.map((social, i) =>
+        i === index ? { ...social, [field]: value } : social,
+      ),
+    }));
+  };
+
+  const addSocialNetwork = () => {
+    setFooterForm((current) => ({
+      ...current,
+      socialNetworks: [
+        ...current.socialNetworks,
+        {
+          type: "",
+          logoAddress: "",
+          address: "",
+          isActive: true,
+          order: current.socialNetworks.length,
+        },
+      ],
+    }));
+  };
+
+  const removeSocialNetwork = (index: number) => {
+    setFooterForm((current) => ({
+      ...current,
+      socialNetworks: current.socialNetworks.filter((_, i) => i !== index),
+    }));
+  };
+
+  const handleSaveFooter = async () => {
+    const payload: FooterSettings = {
+      logoAddress: footerForm.logoAddress.trim(),
+      title: footerForm.title.trim(),
+      landlinePhone: footerForm.landlinePhone.trim(),
+      mobilePhone: footerForm.mobilePhone.trim(),
+      quickLinks: footerForm.quickLinks.map((link, index) => ({
+        title: link.title.trim(),
+        address: link.address.trim(),
+        isActive: Boolean(link.isActive),
+        order: Number.isFinite(Number(link.order)) ? Number(link.order) : index,
+      })),
+      socialNetworks: footerForm.socialNetworks.map((social, index) => ({
+        type: social.type.trim(),
+        logoAddress: social.logoAddress.trim(),
+        address: social.address.trim(),
+        isActive: Boolean(social.isActive),
+        order: Number.isFinite(Number(social.order))
+          ? Number(social.order)
+          : index,
+      })),
+    };
+
+    try {
+      await updateFooterSettings.mutateAsync(payload);
+      toast.success("تنظیمات فوتر با موفقیت ذخیره شد");
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "خطا در ذخیره تنظیمات فوتر",
+      );
+    }
+  };
+
   const handleSave = async () => {
+    if (activeTab === "footer") {
+      await handleSaveFooter();
+      return;
+    }
+
     setIsLoading(true);
     // اینجا API ذخیره تنظیمات رو صدا بزن
     await new Promise((resolve) => setTimeout(resolve, 1500));
@@ -73,6 +240,36 @@ export default function AdminSettings() {
 
   const handleReset = () => {
     if (confirm("آیا مطمئن هستید؟ همه تنظیمات به حالت پیش‌فرض برمیگرده.")) {
+      if (activeTab === "footer") {
+        if (footerData) {
+          setFooterForm({
+            logoAddress: footerData.logoAddress ?? "",
+            title: footerData.title ?? "",
+            landlinePhone: footerData.landlinePhone ?? "",
+            mobilePhone: footerData.mobilePhone ?? "",
+            quickLinks: (footerData.quickLinks ?? []).map((link, index) => ({
+              title: link.title ?? "",
+              address: link.address ?? "",
+              isActive: link.isActive ?? true,
+              order: Number.isFinite(link.order) ? link.order : index,
+            })),
+            socialNetworks: (footerData.socialNetworks ?? []).map(
+              (social, index) => ({
+                type: social.type ?? "",
+                logoAddress: social.logoAddress ?? "",
+                address: social.address ?? "",
+                isActive: social.isActive ?? true,
+                order: Number.isFinite(social.order) ? social.order : index,
+              }),
+            ),
+          });
+        } else {
+          setFooterForm(emptyFooterForm);
+        }
+        toast.success("تنظیمات فوتر به آخرین مقدار ذخیره‌شده بازگشت");
+        return;
+      }
+
       // ریست کردن به حالت اولیه
       alert("تنظیمات به حالت پیش‌فرض بازگشت!");
     }
@@ -93,16 +290,25 @@ export default function AdminSettings() {
             <FaUndo className="ml-2 h-4 w-4" />
             بازنشانی
           </Button>
-          <Button onClick={handleSave} disabled={isLoading}>
+          <Button
+            onClick={handleSave}
+            disabled={isLoading || updateFooterSettings.isPending}
+          >
             <FaSave className="ml-2 h-4 w-4" />
-            {isLoading ? "در حال ذخیره..." : "ذخیره تنظیمات"}
+            {isLoading || updateFooterSettings.isPending
+              ? "در حال ذخیره..."
+              : "ذخیره تنظیمات"}
           </Button>
         </div>
       </div>
 
       {/* Tabs */}
-      <Tabs defaultValue="general" className="space-y-4">
-        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-4"
+      >
+        <TabsList className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
           <TabsTrigger value="general" className="gap-2">
             <FaStore className="h-4 w-4" />
             <span className="hidden sm:inline">عمومی</span>
@@ -122,6 +328,10 @@ export default function AdminSettings() {
           <TabsTrigger value="notifications" className="gap-2">
             <FaBell className="h-4 w-4" />
             <span className="hidden sm:inline">اطلاع‌رسانی</span>
+          </TabsTrigger>
+          <TabsTrigger value="footer" className="gap-2">
+            <FaGlobe className="h-4 w-4" />
+            <span className="hidden sm:inline">فوتر</span>
           </TabsTrigger>
           <TabsTrigger value="integrations" className="gap-2">
             <FaPlug className="h-4 w-4" />
@@ -528,6 +738,248 @@ export default function AdminSettings() {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* ====== تب فوتر ====== */}
+        <TabsContent value="footer">
+          <div className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>تنظیمات اصلی فوتر</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {footerLoading ? (
+                  <p className="text-sm text-gray-500">در حال دریافت تنظیمات فوتر...</p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-title">عنوان</Label>
+                      <Input
+                        id="footer-title"
+                        value={footerForm.title}
+                        onChange={(e) => setFooterField("title", e.target.value)}
+                        placeholder="نام فروشگاه"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-logo">آدرس لوگو</Label>
+                      <Input
+                        id="footer-logo"
+                        dir="ltr"
+                        value={footerForm.logoAddress}
+                        onChange={(e) =>
+                          setFooterField("logoAddress", e.target.value)
+                        }
+                        placeholder="https://... یا مسیر فایل"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-landline">تلفن ثابت</Label>
+                      <Input
+                        id="footer-landline"
+                        value={footerForm.landlinePhone}
+                        onChange={(e) =>
+                          setFooterField("landlinePhone", e.target.value)
+                        }
+                        placeholder="۰۲۱-۱۲۳۴۵۶۷۸"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-mobile">تلفن همراه</Label>
+                      <Input
+                        id="footer-mobile"
+                        value={footerForm.mobilePhone}
+                        onChange={(e) =>
+                          setFooterField("mobilePhone", e.target.value)
+                        }
+                        placeholder="۰۹۱۲..."
+                      />
+                    </div>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardTitle>لینک‌های سریع</CardTitle>
+                <Button type="button" variant="outline" size="sm" onClick={addQuickLink}>
+                  <FaPlus className="ml-2 h-4 w-4" />
+                  افزودن لینک
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {footerForm.quickLinks.length === 0 && (
+                  <p className="text-sm text-gray-500">لینکی ثبت نشده است.</p>
+                )}
+                {footerForm.quickLinks.map((link, index) => (
+                  <div
+                    key={`quick-link-${index}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 border rounded-lg p-4"
+                  >
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>عنوان</Label>
+                      <Input
+                        value={link.title}
+                        onChange={(e) =>
+                          updateQuickLink(index, "title", e.target.value)
+                        }
+                      />
+                    </div>
+                    <div className="md:col-span-4 space-y-2">
+                      <Label>آدرس</Label>
+                      <Input
+                        dir="ltr"
+                        value={link.address}
+                        onChange={(e) =>
+                          updateQuickLink(index, "address", e.target.value)
+                        }
+                        placeholder="/products یا https://..."
+                      />
+                    </div>
+                    <div className="md:col-span-2 space-y-2">
+                      <Label>ترتیب</Label>
+                      <Input
+                        type="number"
+                        value={link.order}
+                        onChange={(e) =>
+                          updateQuickLink(index, "order", Number(e.target.value))
+                        }
+                      />
+                    </div>
+                    <div className="md:col-span-2 flex items-center justify-between gap-2 pt-6">
+                      <Label htmlFor={`quick-active-${index}`} className="text-sm">
+                        فعال
+                      </Label>
+                      <Switch
+                        id={`quick-active-${index}`}
+                        checked={link.isActive}
+                        onCheckedChange={(checked) =>
+                          updateQuickLink(index, "isActive", checked)
+                        }
+                      />
+                    </div>
+                    <div className="md:col-span-1 flex items-end justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeQuickLink(index)}
+                        aria-label="حذف لینک"
+                      >
+                        <FaTrash className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardTitle>شبکه‌های اجتماعی</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addSocialNetwork}
+                >
+                  <FaPlus className="ml-2 h-4 w-4" />
+                  افزودن شبکه
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {footerForm.socialNetworks.length === 0 && (
+                  <p className="text-sm text-gray-500">شبکه اجتماعی ثبت نشده است.</p>
+                )}
+                {footerForm.socialNetworks.map((social, index) => (
+                  <div
+                    key={`social-${index}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 border rounded-lg p-4"
+                  >
+                    <div className="md:col-span-2 space-y-2">
+                      <Label>نوع</Label>
+                      <Input
+                        value={social.type}
+                        onChange={(e) =>
+                          updateSocialNetwork(index, "type", e.target.value)
+                        }
+                        placeholder="instagram"
+                      />
+                    </div>
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>آدرس لوگو</Label>
+                      <Input
+                        dir="ltr"
+                        value={social.logoAddress}
+                        onChange={(e) =>
+                          updateSocialNetwork(index, "logoAddress", e.target.value)
+                        }
+                        placeholder="آدرس تصویر"
+                      />
+                    </div>
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>آدرس لینک</Label>
+                      <Input
+                        dir="ltr"
+                        value={social.address}
+                        onChange={(e) =>
+                          updateSocialNetwork(index, "address", e.target.value)
+                        }
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="md:col-span-1 space-y-2">
+                      <Label>ترتیب</Label>
+                      <Input
+                        type="number"
+                        value={social.order}
+                        onChange={(e) =>
+                          updateSocialNetwork(index, "order", Number(e.target.value))
+                        }
+                      />
+                    </div>
+                    <div className="md:col-span-2 flex items-center justify-between gap-2 pt-6">
+                      <Label htmlFor={`social-active-${index}`} className="text-sm">
+                        فعال
+                      </Label>
+                      <Switch
+                        id={`social-active-${index}`}
+                        checked={social.isActive}
+                        onCheckedChange={(checked) =>
+                          updateSocialNetwork(index, "isActive", checked)
+                        }
+                      />
+                    </div>
+                    <div className="md:col-span-1 flex items-end justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeSocialNetwork(index)}
+                        aria-label="حذف شبکه اجتماعی"
+                      >
+                        <FaTrash className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                onClick={handleSaveFooter}
+                disabled={updateFooterSettings.isPending}
+              >
+                <FaSave className="ml-2 h-4 w-4" />
+                {updateFooterSettings.isPending
+                  ? "در حال ذخیره..."
+                  : "ذخیره تنظیمات فوتر"}
+              </Button>
+            </div>
+          </div>
         </TabsContent>
 
         {/* ====== تب اتصال‌ها ====== */}
