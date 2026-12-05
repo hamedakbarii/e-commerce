@@ -15,6 +15,7 @@ import {
   FaTachometerAlt,
   FaTag,
   FaBookmark,
+  FaQuestionCircle,
 } from "@/components/Icons";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
@@ -49,6 +50,7 @@ export default function AdminLayout({
     { name: "محصولات", href: "/admin/products", icon: FaBox },
     { name: "دسته‌بندی‌ها", href: "/admin/categories", icon: FaTag },
     { name: "مقالات", href: "/admin/articles", icon: FaBookmark },
+    { name: "سوالات متداول", href: "/admin/faqs", icon: FaQuestionCircle },
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
     { name: "کاربران", href: "/admin/users", icon: FaUsers },
     { name: "گزارشات", href: "/admin/reports", icon: FaChartLine },

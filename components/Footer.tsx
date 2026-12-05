@@ -26,7 +26,7 @@ const defaultQuickLinks = [
 ];
 
 const customerGuideLinks = [
-  { title: "پرسش‌های متداول", address: "/contact-us" },
+  { title: "پرسش‌های متداول", address: "/faq" },
   { title: "روش‌های ارسال", address: "/contact-us" },
   { title: "شرایط بازگشت", address: "/contact-us" },
   { title: "قوانین خرید", address: "/contact-us" },
