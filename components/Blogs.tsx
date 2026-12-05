@@ -1,31 +1,40 @@
-import Link from "next/link";
-import { ArrowLeft, CalendarDays, Lightbulb, ShieldCheck, Sparkles } from "lucide-react";
+"use client";
 
-const posts = [
-  {
-    title: "راهنمای انتخاب هوشمندانه کالای دیجیتال",
-    description: "قبل از خرید، کدام مشخصات واقعاً مهم‌اند و چطور بهترین گزینه را پیدا کنیم؟",
-    date: "۱۲ تیر ۱۴۰۵",
-    icon: Lightbulb,
-    color: "bg-amber-50 text-amber-600",
-  },
-  {
-    title: "چطور از اصالت کالا مطمئن شویم؟",
-    description: "چند نشانه ساده و کاربردی برای تشخیص محصول معتبر و خریدی آسوده‌تر.",
-    date: "۸ تیر ۱۴۰۵",
-    icon: ShieldCheck,
-    color: "bg-rose-50 text-rose-600",
-  },
-  {
-    title: "ترندهای محبوب خرید در تابستان",
-    description: "نگاهی کوتاه به انتخاب‌هایی که این روزها بیشتر از همیشه محبوب شده‌اند.",
-    date: "۳ تیر ۱۴۰۵",
-    icon: Sparkles,
-    color: "bg-violet-50 text-violet-600",
-  },
+import Link from "next/link";
+import Image from "next/image";
+import { ArrowLeft, CalendarDays, Lightbulb, ShieldCheck, Sparkles } from "lucide-react";
+import { useArticles } from "@/hooks/useArticles";
+import { extractArticles } from "@/services/articleService";
+import { getFileUrl } from "@/services/fileStoreService";
+
+const postStyles = [
+  { icon: Lightbulb, color: "bg-amber-50 text-amber-600" },
+  { icon: ShieldCheck, color: "bg-rose-50 text-rose-600" },
+  { icon: Sparkles, color: "bg-violet-50 text-violet-600" },
 ];
 
+function formatArticleDate(value?: string | null) {
+  if (!value) return "";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) return "";
+
+  return new Intl.DateTimeFormat("fa-IR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 export default function Blogs() {
+  const { data, isLoading } = useArticles({ pageSize: 3 });
+  const articles = extractArticles(data)
+    .filter((article) => article.isPublish !== false)
+    .slice(0, 3);
+
+  if (!isLoading && articles.length === 0) return null;
+
   return (
     <section className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 sm:px-6 lg:px-8" dir="rtl">
       <div className="mb-8">
@@ -33,21 +42,66 @@ export default function Blogs() {
         <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">برای یک انتخاب بهتر بخوانید</h2>
       </div>
       <div className="grid gap-5 md:grid-cols-3">
-        {posts.map((post) => (
-          <article key={post.title} className="group rounded-3xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5">
-            <div className={`flex size-12 items-center justify-center rounded-2xl ${post.color}`}>
-              <post.icon className="size-6" />
-            </div>
-            <div className="mt-6 flex items-center gap-2 text-xs text-slate-400">
-              <CalendarDays className="size-4" /> {post.date}
-            </div>
-            <h3 className="mt-3 text-lg font-extrabold leading-8 text-slate-900">{post.title}</h3>
-            <p className="mt-3 text-sm leading-7 text-slate-500">{post.description}</p>
-            <Link href="#" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-rose-600">
-              مطالعه مطلب <ArrowLeft className="size-4 transition group-hover:-translate-x-1" />
-            </Link>
-          </article>
-        ))}
+        {isLoading
+          ? Array.from({ length: 3 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-72 animate-pulse rounded-3xl border border-slate-200 bg-white"
+              />
+            ))
+          : articles.map((article, index) => {
+              const style = postStyles[index % postStyles.length];
+              const Icon = style.icon;
+              const categoryName = article.categories?.[0]?.title;
+              const publishedAt = formatArticleDate(
+                article.publishedAt ?? article.createdAt,
+              );
+
+              return (
+                <article
+                  key={article.id}
+                  className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5"
+                >
+                  {article.image ? (
+                    <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100">
+                      <Image
+                        src={getFileUrl(article.image)}
+                        alt={article.title}
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        className="object-cover transition duration-300 group-hover:scale-105"
+                      />
+                    </div>
+                  ) : (
+                    <div className={`flex size-12 items-center justify-center rounded-2xl ${style.color}`}>
+                      <Icon className="size-6" />
+                    </div>
+                  )}
+                  <div className="mt-1 flex items-center gap-2 text-xs text-slate-400">
+                    <CalendarDays className="size-4" />
+                    <span>{publishedAt}</span>
+                    {categoryName ? (
+                      <>
+                        <span className="text-slate-300">·</span>
+                        <span>{categoryName}</span>
+                      </>
+                    ) : null}
+                  </div>
+                  <h3 className="mt-3 text-lg font-extrabold leading-8 text-slate-900">
+                    {article.title}
+                  </h3>
+                  <p className="mt-3 line-clamp-3 text-sm leading-7 text-slate-500">
+                    {article.shortDescription}
+                  </p>
+                  <Link
+                    href={`/articles/${encodeURIComponent(article.slug)}`}
+                    className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold text-rose-600"
+                  >
+                    مطالعه مطلب <ArrowLeft className="size-4 transition group-hover:-translate-x-1" />
+                  </Link>
+                </article>
+              );
+            })}
       </div>
     </section>
   );
