@@ -1,20 +1,3 @@
-<<<<<<< HEAD
-import { articleService, type ArticleQuery } from "@/services/articleService";
-import { useQuery } from "@tanstack/react-query";
-
-export const useArticles = (params: ArticleQuery = {}) =>
-  useQuery({
-    queryKey: ["articles", params],
-    queryFn: () => articleService.getArticles(params),
-  });
-
-export const useArticle = (slug: string) =>
-  useQuery({
-    queryKey: ["articles", "detail", slug],
-    queryFn: () => articleService.getArticle(slug),
-    enabled: Boolean(slug),
-  });
-=======
 import {
   articleService,
   type ArticleListParams,
@@ -50,6 +33,7 @@ export const useAdminArticle = (id: number) =>
 
 export const useCreateArticle = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (payload: ArticleRequest) =>
       articleService.createArticle(payload),
@@ -62,6 +46,7 @@ export const useCreateArticle = () => {
 
 export const useUpdateArticle = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: ({ id, payload }: { id: number; payload: ArticleRequest }) =>
       articleService.updateArticle(id, payload),
@@ -74,6 +59,7 @@ export const useUpdateArticle = () => {
 
 export const useDeleteArticle = () => {
   const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (id: number) => articleService.deleteArticle(id),
     onSuccess: () => {
@@ -82,4 +68,3 @@ export const useDeleteArticle = () => {
     },
   });
 };
->>>>>>> ca6d9f1e323156b6570ecf11a5827566d8825a7c

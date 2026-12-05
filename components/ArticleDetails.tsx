@@ -3,9 +3,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, CalendarDays, UserRound } from "lucide-react";
-import { useArticle } from "@/hooks/useArticles";
-import { extractArticle } from "@/services/articleService";
-import { getFileUrl } from "@/services/fileStoreService";
+import { useArticleBySlug } from "@/hooks/useArticles";
+import { getArticleImageUrl } from "@/services/articleService";
 
 function formatArticleDate(value?: string | null) {
   if (!value) return "";
@@ -22,8 +21,7 @@ function formatArticleDate(value?: string | null) {
 }
 
 export default function ArticleDetails({ slug }: { slug: string }) {
-  const { data, isLoading, isError } = useArticle(slug);
-  const article = extractArticle(data);
+  const { data: article, isLoading, isError } = useArticleBySlug(slug);
 
   if (isLoading) {
     return (
@@ -60,6 +58,7 @@ export default function ArticleDetails({ slug }: { slug: string }) {
 
   const content = article.content ?? "";
   const isHtml = /<\/?[a-z][\s\S]*>/i.test(content);
+  const imageUrl = getArticleImageUrl(article.image);
   const publishedAt = formatArticleDate(article.publishedAt ?? article.createdAt);
 
   return (
@@ -95,10 +94,10 @@ export default function ArticleDetails({ slug }: { slug: string }) {
         </div>
       </header>
 
-      {article.image ? (
+      {imageUrl ? (
         <div className="relative mt-7 aspect-[16/9] overflow-hidden rounded-3xl bg-slate-100">
           <Image
-            src={getFileUrl(article.image)}
+            src={imageUrl}
             alt={article.title}
             fill
             priority

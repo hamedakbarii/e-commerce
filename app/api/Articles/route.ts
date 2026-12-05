@@ -1,10 +1,3 @@
-<<<<<<< HEAD
-import type { NextRequest } from "next/server";
-import { proxyToApi } from "@/lib/apiProxy";
-
-export async function GET(request: NextRequest) {
-  return proxyToApi(request, "Articles");
-=======
 import { NextRequest, NextResponse } from "next/server";
 
 const API_URL = process.env.API_URL ?? "http://apiashop.runasp.net/api";
@@ -36,5 +29,4 @@ export async function GET(request: NextRequest) {
       { status: 500 },
     );
   }
->>>>>>> ca6d9f1e323156b6570ecf11a5827566d8825a7c
 }

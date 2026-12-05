@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useArticles } from "@/hooks/useArticles";
 import { getArticleImageUrl } from "@/services/articleService";
 import { Button } from "@/components/ui/button";
@@ -53,12 +54,14 @@ export default function ArticlesPage() {
                 href={`/articles/${encodeURIComponent(article.slug)}`}
                 className="group overflow-hidden rounded-2xl border border-slate-100 bg-white transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="aspect-[16/10] bg-slate-100">
+                <div className="relative aspect-[16/10] bg-slate-100">
                   {imageUrl ? (
-                    <img
+                    <Image
                       src={imageUrl}
                       alt={article.title}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      className="object-cover transition duration-300 group-hover:scale-105"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-slate-400">

@@ -4,8 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowLeft, CalendarDays, Lightbulb, ShieldCheck, Sparkles } from "lucide-react";
 import { useArticles } from "@/hooks/useArticles";
-import { extractArticles } from "@/services/articleService";
-import { getFileUrl } from "@/services/fileStoreService";
+import { getArticleImageUrl } from "@/services/articleService";
 
 const postStyles = [
   { icon: Lightbulb, color: "bg-amber-50 text-amber-600" },
@@ -28,9 +27,9 @@ function formatArticleDate(value?: string | null) {
 }
 
 export default function Blogs() {
-  const { data, isLoading } = useArticles({ pageSize: 3 });
-  const articles = extractArticles(data)
-    .filter((article) => article.isPublish !== false)
+  const { data, isLoading } = useArticles({ PageSize: 3 });
+  const articles = (data?.list ?? [])
+    .filter((article) => article.isPublish)
     .slice(0, 3);
 
   if (!isLoading && articles.length === 0) return null;
@@ -53,6 +52,7 @@ export default function Blogs() {
               const style = postStyles[index % postStyles.length];
               const Icon = style.icon;
               const categoryName = article.categories?.[0]?.title;
+              const imageUrl = getArticleImageUrl(article.image);
               const publishedAt = formatArticleDate(
                 article.publishedAt ?? article.createdAt,
               );
@@ -62,10 +62,10 @@ export default function Blogs() {
                   key={article.id}
                   className="group flex flex-col rounded-3xl border border-slate-200 bg-white p-6 transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5"
                 >
-                  {article.image ? (
+                  {imageUrl ? (
                     <div className="relative mb-5 aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100">
                       <Image
-                        src={getFileUrl(article.image)}
+                        src={imageUrl}
                         alt={article.title}
                         fill
                         sizes="(max-width: 768px) 100vw, 33vw"
