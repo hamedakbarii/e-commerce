@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
+import { useGeneralSettings } from "@/hooks/useGeneralSettings";
 import { extractCategories } from "@/services/categoryService";
 import { getFileUrl } from "@/services/fileStoreService";
 import { Badge } from "@/components/ui/badge";
@@ -175,6 +176,15 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
 export default function LandingPage() {
   const { data, isLoading } = useProducts();
   const { data: categoriesData, isLoading: categoriesLoading } = useCategories();
+  const { data: generalSettings } = useGeneralSettings();
+
+  const showCategories = generalSettings?.homePageShowCategories ?? true;
+  const showLatestProducts = generalSettings?.homePageShowLatestProducts ?? true;
+  const showRecommendedProducts =
+    generalSettings?.homePageShowRecommendedProducts ?? true;
+  const showBrands = generalSettings?.homePageShowBrands ?? true;
+  const showArticles = generalSettings?.homePageShowArticles ?? true;
+
   const apiProducts = extractProducts(data).filter((product) => product.status !== false);
   const products = (apiProducts.length ? apiProducts : fallbackProducts).slice(0, 6);
 
@@ -190,7 +200,7 @@ export default function LandingPage() {
     <main className="overflow-hidden bg-[#fffafb] text-slate-900" dir="rtl">
       <Slider />
 
-      {categoriesLoading || categories.length > 0 ? (
+      {showCategories && (categoriesLoading || categories.length > 0) ? (
         <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-center gap-4">
             <span className="h-px flex-1 bg-rose-100" />
@@ -270,49 +280,55 @@ export default function LandingPage() {
         </Link>
       </section>
 
-      <section className="bg-white py-14">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <SectionTitle eyebrow="خرید هوشمندانه" title="پیشنهادهای اقتصادی آشاپ" />
+      {showRecommendedProducts && (
+        <section className="bg-white py-14">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <SectionTitle eyebrow="خرید هوشمندانه" title="پیشنهادهای اقتصادی آشاپ" />
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              {isLoading
+                ? Array.from({ length: 6 }).map((_, index) => (
+                    <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-100" />
+                  ))
+                : products.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {showLatestProducts && (
+        <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+          <SectionTitle eyebrow="تازه‌های فروشگاه" title="جدیدترین محصولات" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {isLoading
-              ? Array.from({ length: 6 }).map((_, index) => (
-                  <div key={index} className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-100" />
-                ))
-              : products.map((product, index) => <ProductCard key={product.id} product={product} index={index} />)}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <SectionTitle eyebrow="تازه‌های فروشگاه" title="جدیدترین محصولات" />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {products.map((product, index) => (
-            <ProductCard key={`new-${product.id}`} product={product} index={index + 1} />
-          ))}
-        </div>
-      </section>
-
-      <section className="border-y border-rose-100 bg-white py-12">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mb-7 text-center">
-            <p className="text-xs font-bold text-rose-600">انتخاب از میان بهترین‌ها</p>
-            <h2 className="mt-2 text-2xl font-black">محبوب‌ترین برندها</h2>
-          </div>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-            {brands.map((brand) => (
-              <Link
-                href={`/products?brand=${encodeURIComponent(brand)}`}
-                key={brand}
-                className="rounded-2xl border border-slate-100 bg-[#fffafb] px-3 py-5 text-center text-sm font-black text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-              >
-                {brand}
-              </Link>
+            {products.map((product, index) => (
+              <ProductCard key={`new-${product.id}`} product={product} index={index + 1} />
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <Blogs />
+      {showBrands && (
+        <section className="border-y border-rose-100 bg-white py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-7 text-center">
+              <p className="text-xs font-bold text-rose-600">انتخاب از میان بهترین‌ها</p>
+              <h2 className="mt-2 text-2xl font-black">محبوب‌ترین برندها</h2>
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
+              {brands.map((brand) => (
+                <Link
+                  href={`/products?brand=${encodeURIComponent(brand)}`}
+                  key={brand}
+                  className="rounded-2xl border border-slate-100 bg-[#fffafb] px-3 py-5 text-center text-sm font-black text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                >
+                  {brand}
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {showArticles && <Blogs />}
 
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
         <div className="grid gap-px overflow-hidden rounded-3xl border border-rose-100 bg-rose-100 sm:grid-cols-3">
