@@ -1,3 +1,8 @@
+export interface FooterImage {
+  url: string | null;
+  fileId: number | null;
+}
+
 export interface FooterQuickLink {
   title: string;
   address: string;
@@ -7,19 +12,35 @@ export interface FooterQuickLink {
 
 export interface FooterSocialNetwork {
   type: string;
-  logoAddress: string;
+  logo: FooterImage | null;
   address: string;
   isActive: boolean;
   order: number;
 }
 
+export interface FooterCompanyDocument {
+  title: string;
+  image: FooterImage | null;
+  link: string;
+}
+
+export interface FooterStoreBenefit {
+  title: string;
+  iconName: string;
+}
+
 export interface FooterSettings {
-  logoAddress: string;
+  logo: FooterImage | null;
   title: string;
   landlinePhone: string;
   mobilePhone: string;
+  companyAddress: string;
+  quickLinksTitle: string;
+  socialNetworksTitle: string;
   quickLinks: FooterQuickLink[];
   socialNetworks: FooterSocialNetwork[];
+  companyDocuments: FooterCompanyDocument[];
+  storeBenefits: FooterStoreBenefit[];
 }
 
 interface FooterSettingsResponse {

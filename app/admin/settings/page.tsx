@@ -27,10 +27,70 @@ import {
   useUpdateFooterSettings,
 } from "@/hooks/useFooterSettings";
 import type {
+  FooterCompanyDocument,
   FooterQuickLink,
   FooterSettings,
-  FooterSocialNetwork,
+  FooterStoreBenefit,
 } from "@/services/settingsService";
+
+const emptyFooterForm: FooterSettings = {
+  logo: { url: "", fileId: null },
+  title: "",
+  landlinePhone: "",
+  mobilePhone: "",
+  companyAddress: "",
+  quickLinksTitle: "",
+  socialNetworksTitle: "",
+  quickLinks: [],
+  socialNetworks: [],
+  companyDocuments: [],
+  storeBenefits: [],
+};
+
+function toFooterForm(data?: FooterSettings | null): FooterSettings {
+  if (!data) return emptyFooterForm;
+
+  return {
+    logo: {
+      url: data.logo?.url ?? "",
+      fileId: data.logo?.fileId ?? null,
+    },
+    title: data.title ?? "",
+    landlinePhone: data.landlinePhone ?? "",
+    mobilePhone: data.mobilePhone ?? "",
+    companyAddress: data.companyAddress ?? "",
+    quickLinksTitle: data.quickLinksTitle ?? "",
+    socialNetworksTitle: data.socialNetworksTitle ?? "",
+    quickLinks: (data.quickLinks ?? []).map((link, index) => ({
+      title: link.title ?? "",
+      address: link.address ?? "",
+      isActive: link.isActive ?? true,
+      order: Number.isFinite(link.order) ? link.order : index,
+    })),
+    socialNetworks: (data.socialNetworks ?? []).map((social, index) => ({
+      type: social.type ?? "",
+      logo: {
+        url: social.logo?.url ?? "",
+        fileId: social.logo?.fileId ?? null,
+      },
+      address: social.address ?? "",
+      isActive: social.isActive ?? true,
+      order: Number.isFinite(social.order) ? social.order : index,
+    })),
+    companyDocuments: (data.companyDocuments ?? []).map((document) => ({
+      title: document.title ?? "",
+      image: {
+        url: document.image?.url ?? "",
+        fileId: document.image?.fileId ?? null,
+      },
+      link: document.link ?? "",
+    })),
+    storeBenefits: (data.storeBenefits ?? []).map((benefit) => ({
+      title: benefit.title ?? "",
+      iconName: benefit.iconName ?? "",
+    })),
+  };
+}
 
 export default function AdminSettings() {
   const [activeTab, setActiveTab] = useState("general");
@@ -73,15 +133,6 @@ export default function AdminSettings() {
     marketingEmails: false,
   });
 
-  const emptyFooterForm: FooterSettings = {
-    logoAddress: "",
-    title: "",
-    landlinePhone: "",
-    mobilePhone: "",
-    quickLinks: [],
-    socialNetworks: [],
-  };
-
   const [footerForm, setFooterForm] = useState<FooterSettings>(emptyFooterForm);
   const { data: footerData, isLoading: footerLoading } = useFooterSettings();
   const updateFooterSettings = useUpdateFooterSettings();
@@ -89,29 +140,7 @@ export default function AdminSettings() {
   const [syncedFooterData, setSyncedFooterData] = useState(footerData);
   if (footerData !== syncedFooterData) {
     setSyncedFooterData(footerData);
-    if (footerData) {
-      setFooterForm({
-        logoAddress: footerData.logoAddress ?? "",
-        title: footerData.title ?? "",
-        landlinePhone: footerData.landlinePhone ?? "",
-        mobilePhone: footerData.mobilePhone ?? "",
-        quickLinks: (footerData.quickLinks ?? []).map((link, index) => ({
-          title: link.title ?? "",
-          address: link.address ?? "",
-          isActive: link.isActive ?? true,
-          order: Number.isFinite(link.order) ? link.order : index,
-        })),
-        socialNetworks: (footerData.socialNetworks ?? []).map(
-          (social, index) => ({
-            type: social.type ?? "",
-            logoAddress: social.logoAddress ?? "",
-            address: social.address ?? "",
-            isActive: social.isActive ?? true,
-            order: Number.isFinite(social.order) ? social.order : index,
-          }),
-        ),
-      });
-    }
+    setFooterForm(toFooterForm(footerData));
   }
 
   const setFooterField = <K extends keyof FooterSettings>(
@@ -158,13 +187,39 @@ export default function AdminSettings() {
 
   const updateSocialNetwork = (
     index: number,
-    field: keyof FooterSocialNetwork,
+    field: "type" | "address" | "isActive" | "order",
     value: string | boolean | number,
   ) => {
     setFooterForm((current) => ({
       ...current,
       socialNetworks: current.socialNetworks.map((social, i) =>
         i === index ? { ...social, [field]: value } : social,
+      ),
+    }));
+  };
+
+  const updateSocialLogo = (
+    index: number,
+    field: "url" | "fileId",
+    value: string,
+  ) => {
+    setFooterForm((current) => ({
+      ...current,
+      socialNetworks: current.socialNetworks.map((social, i) =>
+        i === index
+          ? {
+              ...social,
+              logo: {
+                url: field === "url" ? value : social.logo?.url ?? "",
+                fileId:
+                  field === "fileId"
+                    ? value
+                      ? Number(value)
+                      : null
+                    : social.logo?.fileId ?? null,
+              },
+            }
+          : social,
       ),
     }));
   };
@@ -176,7 +231,7 @@ export default function AdminSettings() {
         ...current.socialNetworks,
         {
           type: "",
-          logoAddress: "",
+          logo: { url: "", fileId: null },
           address: "",
           isActive: true,
           order: current.socialNetworks.length,
@@ -192,12 +247,97 @@ export default function AdminSettings() {
     }));
   };
 
+  const updateCompanyDocument = (
+    index: number,
+    field: "title" | "link" | "imageUrl" | "imageFileId",
+    value: string,
+  ) => {
+    setFooterForm((current) => ({
+      ...current,
+      companyDocuments: current.companyDocuments.map((document, i) => {
+        if (i !== index) return document;
+
+        if (field === "title") return { ...document, title: value };
+        if (field === "link") return { ...document, link: value };
+        if (field === "imageUrl") {
+          return {
+            ...document,
+            image: { url: value, fileId: document.image?.fileId ?? null },
+          };
+        }
+
+        return {
+          ...document,
+          image: {
+            url: document.image?.url ?? "",
+            fileId: value ? Number(value) : null,
+          },
+        };
+      }),
+    }));
+  };
+
+  const addCompanyDocument = () => {
+    const document: FooterCompanyDocument = {
+      title: "",
+      image: { url: "", fileId: null },
+      link: "",
+    };
+
+    setFooterForm((current) => ({
+      ...current,
+      companyDocuments: [...current.companyDocuments, document],
+    }));
+  };
+
+  const removeCompanyDocument = (index: number) => {
+    setFooterForm((current) => ({
+      ...current,
+      companyDocuments: current.companyDocuments.filter((_, i) => i !== index),
+    }));
+  };
+
+  const updateStoreBenefit = (
+    index: number,
+    field: "title" | "iconName",
+    value: string,
+  ) => {
+    setFooterForm((current) => ({
+      ...current,
+      storeBenefits: current.storeBenefits.map((benefit, i) =>
+        i === index ? { ...benefit, [field]: value } : benefit,
+      ),
+    }));
+  };
+
+  const addStoreBenefit = () => {
+    const benefit: FooterStoreBenefit = { title: "", iconName: "" };
+
+    setFooterForm((current) => ({
+      ...current,
+      storeBenefits: [...current.storeBenefits, benefit],
+    }));
+  };
+
+  const removeStoreBenefit = (index: number) => {
+    setFooterForm((current) => ({
+      ...current,
+      storeBenefits: current.storeBenefits.filter((_, i) => i !== index),
+    }));
+  };
+
   const handleSaveFooter = async () => {
     const payload: FooterSettings = {
-      logoAddress: footerForm.logoAddress.trim(),
+      logo: {
+        url: footerForm.logo?.url?.trim() || null,
+        fileId: footerForm.logo?.fileId ?? null,
+      },
       title: footerForm.title.trim(),
       landlinePhone: footerForm.landlinePhone.trim(),
       mobilePhone: footerForm.mobilePhone.trim(),
+      companyAddress: footerForm.companyAddress.trim(),
+      quickLinksTitle: footerForm.quickLinksTitle.trim(),
+      socialNetworksTitle: footerForm.socialNetworksTitle.trim(),
       quickLinks: footerForm.quickLinks.map((link, index) => ({
         title: link.title.trim(),
         address: link.address.trim(),
@@ -206,12 +346,27 @@ export default function AdminSettings() {
       })),
       socialNetworks: footerForm.socialNetworks.map((social, index) => ({
         type: social.type.trim(),
-        logoAddress: social.logoAddress.trim(),
+        logo: {
+          url: social.logo?.url?.trim() || null,
+          fileId: social.logo?.fileId ?? null,
+        },
         address: social.address.trim(),
         isActive: Boolean(social.isActive),
         order: Number.isFinite(Number(social.order))
           ? Number(social.order)
           : index,
+      })),
+      companyDocuments: footerForm.companyDocuments.map((document) => ({
+        title: document.title.trim(),
+        image: {
+          url: document.image?.url?.trim() || null,
+          fileId: document.image?.fileId ?? null,
+        },
+        link: document.link.trim(),
+      })),
+      storeBenefits: footerForm.storeBenefits.map((benefit) => ({
+        title: benefit.title.trim(),
+        iconName: benefit.iconName.trim(),
       })),
     };
 
@@ -241,31 +396,7 @@ export default function AdminSettings() {
   const handleReset = () => {
     if (confirm("آیا مطمئن هستید؟ همه تنظیمات به حالت پیش‌فرض برمیگرده.")) {
       if (activeTab === "footer") {
-        if (footerData) {
-          setFooterForm({
-            logoAddress: footerData.logoAddress ?? "",
-            title: footerData.title ?? "",
-            landlinePhone: footerData.landlinePhone ?? "",
-            mobilePhone: footerData.mobilePhone ?? "",
-            quickLinks: (footerData.quickLinks ?? []).map((link, index) => ({
-              title: link.title ?? "",
-              address: link.address ?? "",
-              isActive: link.isActive ?? true,
-              order: Number.isFinite(link.order) ? link.order : index,
-            })),
-            socialNetworks: (footerData.socialNetworks ?? []).map(
-              (social, index) => ({
-                type: social.type ?? "",
-                logoAddress: social.logoAddress ?? "",
-                address: social.address ?? "",
-                isActive: social.isActive ?? true,
-                order: Number.isFinite(social.order) ? social.order : index,
-              }),
-            ),
-          });
-        } else {
-          setFooterForm(emptyFooterForm);
-        }
+        setFooterForm(toFooterForm(footerData));
         toast.success("تنظیمات فوتر به آخرین مقدار ذخیره‌شده بازگشت");
         return;
       }
@@ -766,11 +897,41 @@ export default function AdminSettings() {
                       <Input
                         id="footer-logo"
                         dir="ltr"
-                        value={footerForm.logoAddress}
+                        value={footerForm.logo?.url ?? ""}
                         onChange={(e) =>
-                          setFooterField("logoAddress", e.target.value)
+                          setFooterField("logo", {
+                            url: e.target.value,
+                            fileId: footerForm.logo?.fileId ?? null,
+                          })
                         }
                         placeholder="https://... یا مسیر فایل"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-logo-file-id">شناسه فایل لوگو</Label>
+                      <Input
+                        id="footer-logo-file-id"
+                        dir="ltr"
+                        type="number"
+                        value={footerForm.logo?.fileId ?? ""}
+                        onChange={(e) =>
+                          setFooterField("logo", {
+                            url: footerForm.logo?.url ?? "",
+                            fileId: e.target.value ? Number(e.target.value) : null,
+                          })
+                        }
+                        placeholder="شناسه فایل (اختیاری)"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-company-address">آدرس شرکت</Label>
+                      <Input
+                        id="footer-company-address"
+                        value={footerForm.companyAddress}
+                        onChange={(e) =>
+                          setFooterField("companyAddress", e.target.value)
+                        }
+                        placeholder="تهران، ..."
                       />
                     </div>
                     <div className="space-y-2">
@@ -793,6 +954,32 @@ export default function AdminSettings() {
                           setFooterField("mobilePhone", e.target.value)
                         }
                         placeholder="۰۹۱۲..."
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-quick-links-title">
+                        عنوان لینک‌های سریع
+                      </Label>
+                      <Input
+                        id="footer-quick-links-title"
+                        value={footerForm.quickLinksTitle}
+                        onChange={(e) =>
+                          setFooterField("quickLinksTitle", e.target.value)
+                        }
+                        placeholder="دسترسی سریع"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="footer-social-title">
+                        عنوان شبکه‌های اجتماعی
+                      </Label>
+                      <Input
+                        id="footer-social-title"
+                        value={footerForm.socialNetworksTitle}
+                        onChange={(e) =>
+                          setFooterField("socialNetworksTitle", e.target.value)
+                        }
+                        placeholder="شبکه‌های اجتماعی"
                       />
                     </div>
                   </div>
@@ -907,15 +1094,27 @@ export default function AdminSettings() {
                         placeholder="instagram"
                       />
                     </div>
-                    <div className="md:col-span-3 space-y-2">
+                    <div className="md:col-span-2 space-y-2">
                       <Label>آدرس لوگو</Label>
                       <Input
                         dir="ltr"
-                        value={social.logoAddress}
+                        value={social.logo?.url ?? ""}
                         onChange={(e) =>
-                          updateSocialNetwork(index, "logoAddress", e.target.value)
+                          updateSocialLogo(index, "url", e.target.value)
                         }
                         placeholder="آدرس تصویر"
+                      />
+                    </div>
+                    <div className="md:col-span-1 space-y-2">
+                      <Label>شناسه فایل</Label>
+                      <Input
+                        dir="ltr"
+                        type="number"
+                        value={social.logo?.fileId ?? ""}
+                        onChange={(e) =>
+                          updateSocialLogo(index, "fileId", e.target.value)
+                        }
+                        placeholder="FileId"
                       />
                     </div>
                     <div className="md:col-span-3 space-y-2">
@@ -958,6 +1157,157 @@ export default function AdminSettings() {
                         size="icon"
                         onClick={() => removeSocialNetwork(index)}
                         aria-label="حذف شبکه اجتماعی"
+                      >
+                        <FaTrash className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardTitle>مستندات شرکت</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addCompanyDocument}
+                >
+                  <FaPlus className="ml-2 h-4 w-4" />
+                  افزودن مستند
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {footerForm.companyDocuments.length === 0 && (
+                  <p className="text-sm text-gray-500">
+                    مستندی ثبت نشده است.
+                  </p>
+                )}
+                {footerForm.companyDocuments.map((document, index) => (
+                  <div
+                    key={`company-document-${index}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 border rounded-lg p-4"
+                  >
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>عنوان</Label>
+                      <Input
+                        value={document.title}
+                        onChange={(e) =>
+                          updateCompanyDocument(index, "title", e.target.value)
+                        }
+                        placeholder="نماد اعتماد"
+                      />
+                    </div>
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>آدرس تصویر</Label>
+                      <Input
+                        dir="ltr"
+                        value={document.image?.url ?? ""}
+                        onChange={(e) =>
+                          updateCompanyDocument(
+                            index,
+                            "imageUrl",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="آدرس تصویر"
+                      />
+                    </div>
+                    <div className="md:col-span-1 space-y-2">
+                      <Label>شناسه فایل</Label>
+                      <Input
+                        dir="ltr"
+                        type="number"
+                        value={document.image?.fileId ?? ""}
+                        onChange={(e) =>
+                          updateCompanyDocument(
+                            index,
+                            "imageFileId",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="FileId"
+                      />
+                    </div>
+                    <div className="md:col-span-3 space-y-2">
+                      <Label>لینک</Label>
+                      <Input
+                        dir="ltr"
+                        value={document.link}
+                        onChange={(e) =>
+                          updateCompanyDocument(index, "link", e.target.value)
+                        }
+                        placeholder="https://..."
+                      />
+                    </div>
+                    <div className="md:col-span-2 flex items-end justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeCompanyDocument(index)}
+                        aria-label="حذف مستند"
+                      >
+                        <FaTrash className="h-4 w-4 text-red-500" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-4">
+                <CardTitle>مزایای فروشگاه</CardTitle>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addStoreBenefit}
+                >
+                  <FaPlus className="ml-2 h-4 w-4" />
+                  افزودن مزیت
+                </Button>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {footerForm.storeBenefits.length === 0 && (
+                  <p className="text-sm text-gray-500">مزیتی ثبت نشده است.</p>
+                )}
+                {footerForm.storeBenefits.map((benefit, index) => (
+                  <div
+                    key={`store-benefit-${index}`}
+                    className="grid grid-cols-1 md:grid-cols-12 gap-3 border rounded-lg p-4"
+                  >
+                    <div className="md:col-span-5 space-y-2">
+                      <Label>عنوان</Label>
+                      <Input
+                        value={benefit.title}
+                        onChange={(e) =>
+                          updateStoreBenefit(index, "title", e.target.value)
+                        }
+                        placeholder="ارسال سریع"
+                      />
+                    </div>
+                    <div className="md:col-span-5 space-y-2">
+                      <Label>نام آیکون</Label>
+                      <Input
+                        dir="ltr"
+                        value={benefit.iconName}
+                        onChange={(e) =>
+                          updateStoreBenefit(index, "iconName", e.target.value)
+                        }
+                        placeholder="Truck"
+                      />
+                    </div>
+                    <div className="md:col-span-2 flex items-end justify-end">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeStoreBenefit(index)}
+                        aria-label="حذف مزیت"
                       >
                         <FaTrash className="h-4 w-4 text-red-500" />
                       </Button>
