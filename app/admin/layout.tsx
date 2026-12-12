@@ -63,7 +63,7 @@ export default function AdminLayout({
       await accountService.logout();
     } finally {
       logout();
-      window.location.replace("/login");
+      window.location.replace("/");
     }
   };
 

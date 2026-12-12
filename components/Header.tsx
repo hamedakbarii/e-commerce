@@ -31,6 +31,7 @@ import {
 import { Badge } from "./ui/badge";
 import { useCartStore } from "@/store/cartStore";
 import { useAuthStore } from "@/store/authStore";
+import { useAuthModalStore } from "@/store/authModalStore";
 import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
 import { useFileStoreBanners } from "@/hooks/useFileStore";
@@ -82,6 +83,7 @@ const Header = () => {
     state.items.reduce((total, item) => total + item.quantity, 0),
   );
   const { isLoggedIn, user, logout, isAdmin } = useAuthStore();
+  const openAuthModal = useAuthModalStore((state) => state.openAuthModal);
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -253,8 +255,14 @@ const Header = () => {
               </button>
             </>
           ) : (
-            <Button asChild variant="outline" size="sm" className="h-10 border-rose-100 px-4 hover:bg-rose-50 hover:text-rose-600">
-              <Link href="/login">ورود / ثبت‌نام</Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => openAuthModal()}
+              className="h-10 border-rose-100 px-4 hover:bg-rose-50 hover:text-rose-600"
+            >
+              ورود / ثبت‌نام
             </Button>
           )}
         </div>

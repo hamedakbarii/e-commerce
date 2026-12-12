@@ -49,20 +49,11 @@ const benefitIcons: Record<string, LucideIcon> = {
   call: Phone,
 };
 
-<<<<<<< HEAD
 function resolveBenefitIcon(iconName?: string | null) {
   const key = (iconName ?? "")
     .toLowerCase()
     .replace(/^fa[-_]/, "")
     .replace(/[^a-z0-9]/g, "");
-=======
-const customerGuideLinks = [
-  { title: "پرسش‌های متداول", address: "/faq" },
-  { title: "روش‌های ارسال", address: "/contact-us" },
-  { title: "شرایط بازگشت", address: "/contact-us" },
-  { title: "قوانین خرید", address: "/contact-us" },
-];
->>>>>>> c7a2c04740035649e720e2c9ebaa80ca489058c1
 
   return benefitIcons[key] ?? BadgeCheck;
 }

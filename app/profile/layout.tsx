@@ -1,11 +1,13 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Heart, LogOut, Package, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
+import { useAuthModalStore } from "@/store/authModalStore";
 
 const navItems = [
   { href: "/profile", label: "حساب کاربری", icon: User },
@@ -20,15 +22,22 @@ export default function ProfileLayout({
 }) {
   const pathname = usePathname();
   const { isLoggedIn, user, logout } = useAuthStore();
+  const openAuthModal = useAuthModalStore((state) => state.openAuthModal);
 
   const handleLogout = async () => {
     try {
       await accountService.logout();
     } finally {
       logout();
-      window.location.replace("/login");
+      window.location.replace("/");
     }
   };
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      openAuthModal({ returnTo: pathname });
+    }
+  }, [isLoggedIn, openAuthModal, pathname]);
 
   return (
     <main dir="rtl" className="min-h-screen bg-[#fffafb] text-slate-900">
@@ -103,10 +112,11 @@ export default function ProfileLayout({
               ببینید.
             </p>
             <Button
-              asChild
+              type="button"
+              onClick={() => openAuthModal({ returnTo: pathname })}
               className="mt-6 bg-rose-600 text-white hover:bg-rose-700"
             >
-              <Link href="/login?returnTo=/profile">ورود / ثبت‌نام</Link>
+              ورود / ثبت‌نام
             </Button>
           </div>
         )}

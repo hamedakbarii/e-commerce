@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
 import { toast } from "sonner";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
-import { loginSchema } from "@/app/login/schema";
+import { loginSchema } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,13 +15,19 @@ interface AuthModalProps {
   open: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialMode?: Mode;
 }
 
 type Mode = "login" | "register";
 
-export default function AuthModal({ open, onClose, onSuccess }: AuthModalProps) {
+export default function AuthModal({
+  open,
+  onClose,
+  onSuccess,
+  initialMode = "login",
+}: AuthModalProps) {
   const login = useAuthStore((state) => state.login);
-  const [mode, setMode] = useState<Mode>("login");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [loginForm, setLoginForm] = useState({ userName: "", password: "" });
@@ -31,6 +37,13 @@ export default function AuthModal({ open, onClose, onSuccess }: AuthModalProps) 
     mobile: "",
     password: "",
   });
+
+  useEffect(() => {
+    if (!open) return;
+
+    setMode(initialMode);
+    setError("");
+  }, [open, initialMode]);
 
   const switchMode = (next: Mode) => {
     setMode(next);
