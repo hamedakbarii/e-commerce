@@ -50,6 +50,27 @@ interface FooterSettingsResponse {
   data: FooterSettings | null;
 }
 
+export interface GeneralSettings {
+  logo: {
+    url: string;
+    fileId: number;
+  } | null;
+  siteTitle: string;
+  description: string;
+  homePageShowLatestProducts: boolean;
+  homePageShowArticles: boolean;
+  homePageShowBrands: boolean;
+  homePageShowRecommendedProducts: boolean;
+  homePageShowCategories: boolean;
+}
+
+interface GeneralSettingsResponse {
+  message: string | null;
+  errors: string[];
+  statusCode: number;
+  data: GeneralSettings | null;
+}
+
 async function getErrorMessage(response: Response) {
   const body = await response.json().catch(() => null);
 
@@ -90,5 +111,26 @@ export const settingsService = {
     }
 
     return response.json().catch(() => null);
+  },
+  getGeneralSettings: async (): Promise<GeneralSettings | null> => {
+    const response = await fetch("/api/Settings/General");
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(
+        body?.error || body?.message || "خطا در دریافت تنظیمات عمومی",
+      );
+    }
+
+    const result = (await response.json()) as
+      | GeneralSettingsResponse
+      | GeneralSettings
+      | null;
+
+    if (result && typeof result === "object" && "data" in result) {
+      return (result as GeneralSettingsResponse).data ?? null;
+    }
+
+    return (result as GeneralSettings | null) ?? null;
   },
 };

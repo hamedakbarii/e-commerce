@@ -65,5 +65,6 @@ export {
   FaUpload,
   FaArrowRight,
   FaUndo,
+  FaQuestionCircle,
 } from "react-icons/fa";
 export { FaCartShopping } from "react-icons/fa6";
