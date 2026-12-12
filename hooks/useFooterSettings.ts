@@ -2,10 +2,11 @@ import { settingsService } from "@/services/settingsService";
 import type { FooterSettings } from "@/services/settingsService";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-export const useFooterSettings = () =>
+export const useFooterSettings = (enabled = true) =>
   useQuery({
     queryKey: ["settings", "footer"],
     queryFn: settingsService.getFooterSettings,
+    enabled,
     staleTime: 5 * 60 * 1000,
   });
 

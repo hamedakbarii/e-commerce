@@ -134,7 +134,9 @@ export default function AdminSettings() {
   });
 
   const [footerForm, setFooterForm] = useState<FooterSettings>(emptyFooterForm);
-  const { data: footerData, isLoading: footerLoading } = useFooterSettings();
+  const { data: footerData, isLoading: footerLoading } = useFooterSettings(
+    activeTab === "footer",
+  );
   const updateFooterSettings = useUpdateFooterSettings();
 
   const [syncedFooterData, setSyncedFooterData] = useState(footerData);
@@ -396,6 +398,11 @@ export default function AdminSettings() {
   const handleReset = () => {
     if (confirm("آیا مطمئن هستید؟ همه تنظیمات به حالت پیش‌فرض برمیگرده.")) {
       if (activeTab === "footer") {
+        if (!footerData) {
+          toast.error("تنظیمات فوتر هنوز دریافت نشده است");
+          return;
+        }
+
         setFooterForm(toFooterForm(footerData));
         toast.success("تنظیمات فوتر به آخرین مقدار ذخیره‌شده بازگشت");
         return;
@@ -873,6 +880,13 @@ export default function AdminSettings() {
 
         {/* ====== تب فوتر ====== */}
         <TabsContent value="footer">
+          {footerLoading ? (
+            <Card>
+              <CardContent className="py-10 text-center text-sm text-gray-500">
+                در حال دریافت تنظیمات فوتر...
+              </CardContent>
+            </Card>
+          ) : (
           <div className="space-y-6">
             <Card>
               <CardHeader>
@@ -1330,6 +1344,7 @@ export default function AdminSettings() {
               </Button>
             </div>
           </div>
+          )}
         </TabsContent>
 
         {/* ====== تب اتصال‌ها ====== */}
