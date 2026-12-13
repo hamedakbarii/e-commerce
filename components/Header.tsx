@@ -130,7 +130,7 @@ const Header = () => {
     <header className="sticky top-0 z-40 border-b border-rose-100 bg-white" dir="rtl">
       <div className="w-full bg-rose-600 text-white">
         {topBarBanner ? (
-          <div className="relative aspect-[3/1] w-full overflow-hidden bg-rose-600 sm:aspect-[5/1] md:aspect-[9/1]">
+          <div className="relative aspect-[4/1] w-full overflow-hidden bg-rose-600 sm:aspect-[6/1] md:aspect-[12/1]">
             <Image
               src={getFileUrl(topBarBanner.filePath)}
               alt="بنر تاپ بار"
@@ -141,7 +141,7 @@ const Header = () => {
             />
           </div>
         ) : (
-          <div className="mx-auto flex min-h-9 max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
+          <div className="mx-auto flex min-h-8 max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
             <p className="font-bold">
               ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
               <span className="hidden font-normal text-rose-100 sm:inline"> · فرصت ویژه این هفته</span>
