@@ -204,7 +204,7 @@ export default function LandingPage() {
         <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-8 flex items-center gap-4">
             <span className="h-px flex-1 bg-rose-100" />
-            <h2 className="rounded-2xl border border-rose-100 bg-white px-6 py-2 text-xl font-black text-rose-600 shadow-sm">
+            <h2 className="rounded-2xl border border-rose-100 bg-white px-6 py-2 text-2xl font-black text-rose-600 shadow-sm">
               دسته‌بندی‌های محبوب
             </h2>
             <span className="h-px flex-1 bg-rose-100" />
@@ -257,7 +257,7 @@ export default function LandingPage() {
 
       <section className="mx-auto grid max-w-7xl gap-4 px-4 pb-14 sm:grid-cols-2 sm:px-6 lg:px-8">
         <Link href="/products?sort=popular" className="group relative overflow-hidden rounded-3xl bg-linear-to-l from-[#301018] to-[#8f1231] p-7 text-white shadow-lg shadow-rose-950/10">
-          <div className="absolute -left-10 -top-16 size-48 rounded-full border-[32px] border-white/10" />
+          <div className="absolute -left-10 -top-16 size-48 rounded-full border-32 border-white/10" />
           <div className="relative flex min-h-32 items-center justify-between gap-4">
             <div>
               <span className="text-xs font-bold text-rose-200">انتخاب‌های پرفروش</span>

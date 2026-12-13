@@ -35,9 +35,10 @@ import { useAuthModalStore } from "@/store/authModalStore";
 import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
 import { useFileStoreBanners } from "@/hooks/useFileStore";
+import { useMegaMenu } from "@/hooks/useMegaMenu";
 import { getFileUrl } from "@/services/fileStoreService";
 
-const megaMenuGroups = [
+const fallbackMegaMenuGroups = [
   {
     title: "کالای دیجیتال",
     icon: Smartphone,
@@ -59,6 +60,13 @@ const megaMenuGroups = [
     items: ["مراقبت پوست", "مراقبت مو", "عطر و ادکلن", "آرایشی", "بهداشت شخصی"],
   },
 ];
+
+const megaMenuIcons: Record<string, typeof Smartphone> = {
+  digital: Smartphone,
+  fashion: Shirt,
+  "home-lifestyle": Home,
+  "beauty-health": Sparkles,
+};
 
 const navLinks = [
   { label: "خانه", href: "/", icon: Home },
@@ -107,6 +115,14 @@ const Header = () => {
   }, [profileMenuOpen]);
   const { data: topBarBanners } = useFileStoreBanners(1);
   const topBarBanner = topBarBanners?.[0];
+  const { data: megaMenu } = useMegaMenu();
+  const megaMenuGroups = megaMenu?.length
+    ? megaMenu.map((group) => ({
+        title: group.title,
+        icon: megaMenuIcons[group.urlName] ?? Package,
+        items: group.children.map((child) => child.title),
+      }))
+    : fallbackMegaMenuGroups;
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
     return null;
@@ -127,7 +143,10 @@ const Header = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-rose-100 bg-white" dir="rtl">
+    <header
+      className="sticky top-0 z-40 border-b border-rose-100 bg-white"
+      dir="rtl"
+    >
       <div className="w-full bg-rose-600 text-white">
         {topBarBanner ? (
           <div className="relative aspect-[4/1] w-full overflow-hidden bg-rose-600 sm:aspect-[6/1] md:aspect-[12/1]">
@@ -144,9 +163,15 @@ const Header = () => {
           <div className="mx-auto flex min-h-8 max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-center text-xs sm:justify-between sm:px-6 lg:px-8">
             <p className="font-bold">
               ارسال رایگان برای سفارش‌های بالای ۲ میلیون تومان
-              <span className="hidden font-normal text-rose-100 sm:inline"> · فرصت ویژه این هفته</span>
+              <span className="hidden font-normal text-rose-100 sm:inline">
+                {" "}
+                · فرصت ویژه این هفته
+              </span>
             </p>
-            <Link href="/products" className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex">
+            <Link
+              href="/products"
+              className="hidden shrink-0 items-center gap-1 font-bold underline-offset-4 hover:underline sm:flex"
+            >
               مشاهده محصولات <span aria-hidden>←</span>
             </Link>
           </div>
@@ -161,7 +186,11 @@ const Header = () => {
           aria-label={mobileMenuOpen ? "بستن منو" : "باز کردن منو"}
           aria-expanded={mobileMenuOpen}
         >
-          {mobileMenuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          {mobileMenuOpen ? (
+            <X className="size-5" />
+          ) : (
+            <Menu className="size-5" />
+          )}
         </button>
 
         <Logo />
@@ -172,7 +201,11 @@ const Header = () => {
 
         <div className="mr-auto flex items-center gap-2 text-slate-700">
           {isLoggedIn && isAdmin() && (
-            <Link href="/admin" className="flex size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-rose-600" aria-label="پنل مدیریت">
+            <Link
+              href="/admin"
+              className="flex size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-rose-600"
+              aria-label="پنل مدیریت"
+            >
               <FaTachometerAlt size={17} />
             </Link>
           )}
@@ -236,23 +269,24 @@ const Header = () => {
                       onClick={() => setProfileMenuOpen(false)}
                       className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-rose-50 hover:text-rose-700"
                     >
-                      <FaHeart size={14} className="text-rose-500" /> علاقه‌مندی‌ها
+                      <FaHeart size={14} className="text-rose-500" />{" "}
+                      علاقه‌مندی‌ها
                     </Link>
 
                     <button
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      className="mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
+                      className="cursor-pointer mt-1 flex w-full items-center gap-2 rounded-xl border-t border-slate-100 px-3 py-2.5 text-sm font-bold text-red-600 transition hover:bg-red-50"
                     >
                       <FaSignOutAlt size={14} /> خروج از حساب
                     </button>
                   </div>
                 )}
               </div>
-              <button onClick={handleLogout} className="hidden size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-red-500 sm:flex" aria-label="خروج">
+              {/* <button onClick={handleLogout} className="hidden size-10 items-center justify-center rounded-xl border border-slate-100 hover:text-red-500 sm:flex" aria-label="خروج">
                 <FaSignOutAlt size={16} />
-              </button>
+              </button> */}
             </>
           ) : (
             <Button
@@ -285,7 +319,10 @@ const Header = () => {
               <div className="grid grid-cols-4 gap-7">
                 {megaMenuGroups.map((group) => (
                   <div key={group.title}>
-                    <Link href={categoryHref(group.title)} className="mb-4 flex items-center gap-2 border-b border-rose-100 pb-3 font-black text-slate-900 hover:text-rose-600">
+                    <Link
+                      href={categoryHref(group.title)}
+                      className="mb-4 flex items-center gap-2 border-b border-rose-100 pb-3 font-black text-slate-900 hover:text-rose-600"
+                    >
                       <span className="flex size-8 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
                         <group.icon className="size-4" />
                       </span>
@@ -294,7 +331,10 @@ const Header = () => {
                     <ul className="space-y-3">
                       {group.items.map((item) => (
                         <li key={item}>
-                          <Link href={categoryHref(item)} className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:translate-x-[-2px] hover:text-rose-600">
+                          <Link
+                            href={categoryHref(item)}
+                            className="flex items-center gap-1 text-xs font-medium text-slate-500 transition hover:translate-x-[-2px] hover:text-rose-600"
+                          >
                             <ChevronLeft className="size-3" /> {item}
                           </Link>
                         </li>
@@ -303,10 +343,15 @@ const Header = () => {
                   </div>
                 ))}
               </div>
-              <Link href="/products" className="mt-7 flex items-center justify-between rounded-2xl bg-linear-to-l from-rose-600 to-rose-700 px-5 py-4 text-white">
+              <Link
+                href="/products"
+                className="mt-7 flex items-center justify-between rounded-2xl bg-linear-to-l from-rose-600 to-rose-700 px-5 py-4 text-white"
+              >
                 <span>
                   <strong className="block text-sm">همه محصولات آشاپ</strong>
-                  <small className="mt-1 block text-rose-100">مشاهده کامل دسته‌بندی‌ها و تازه‌ترین کالاها</small>
+                  <small className="mt-1 block text-rose-100">
+                    مشاهده کامل دسته‌بندی‌ها و تازه‌ترین کالاها
+                  </small>
                 </span>
                 <Gift className="size-8 text-white/60" />
               </Link>
@@ -315,13 +360,20 @@ const Header = () => {
 
           <nav className="flex h-full items-center gap-6 pr-6 text-xs font-bold text-slate-600">
             {navLinks.map((item) => (
-              <Link key={item.label} href={item.href} className="flex h-full items-center gap-1.5 transition hover:text-rose-600">
+              <Link
+                key={item.label}
+                href={item.href}
+                className="flex h-full items-center gap-1.5 transition hover:text-rose-600"
+              >
                 {item.icon && <item.icon className="size-4 text-slate-400" />}
                 {item.label}
               </Link>
             ))}
           </nav>
-          <a href="tel:02112345678" className="mr-auto rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white">
+          <a
+            href="tel:02112345678"
+            className="mr-auto rounded-lg bg-rose-600 px-3 py-2 text-xs font-bold text-white"
+          >
             پشتیبانی تلفنی
           </a>
         </div>
@@ -329,28 +381,46 @@ const Header = () => {
 
       {mobileMenuOpen && (
         <div className="border-t border-rose-100 bg-white px-4 pb-5 pt-4 shadow-xl lg:hidden">
-          <div className="mb-4 md:hidden"><Searchbar /></div>
+          <div className="mb-4 md:hidden">
+            <Searchbar />
+          </div>
           <button
             type="button"
             onClick={() => setMobileCategoriesOpen((current) => !current)}
             className="flex w-full items-center justify-between rounded-xl bg-rose-50 px-4 py-3 text-sm font-black text-rose-700"
             aria-expanded={mobileCategoriesOpen}
           >
-            <span className="flex items-center gap-2"><Menu className="size-4" /> دسته‌بندی کالا</span>
-            <ChevronDown className={`size-4 transition ${mobileCategoriesOpen ? "rotate-180" : ""}`} />
+            <span className="flex items-center gap-2">
+              <Menu className="size-4" /> دسته‌بندی کالا
+            </span>
+            <ChevronDown
+              className={`size-4 transition ${mobileCategoriesOpen ? "rotate-180" : ""}`}
+            />
           </button>
           {mobileCategoriesOpen && (
             <div className="mt-3 grid grid-cols-2 gap-2">
-              {megaMenuGroups.flatMap((group) => group.items.slice(0, 3)).map((item) => (
-                <Link onClick={closeMobileMenu} key={item} href={categoryHref(item)} className="rounded-xl border border-slate-100 px-3 py-2.5 text-xs text-slate-600">
-                  {item}
-                </Link>
-              ))}
+              {megaMenuGroups
+                .flatMap((group) => group.items.slice(0, 3))
+                .map((item) => (
+                  <Link
+                    onClick={closeMobileMenu}
+                    key={item}
+                    href={categoryHref(item)}
+                    className="rounded-xl border border-slate-100 px-3 py-2.5 text-xs text-slate-600"
+                  >
+                    {item}
+                  </Link>
+                ))}
             </div>
           )}
           <nav className="mt-3 grid grid-cols-2 gap-2">
             {navLinks.map((item) => (
-              <Link onClick={closeMobileMenu} key={item.label} href={item.href} className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600">
+              <Link
+                onClick={closeMobileMenu}
+                key={item.label}
+                href={item.href}
+                className="flex items-center gap-2 rounded-xl px-3 py-3 text-sm font-bold text-slate-700 hover:bg-rose-50 hover:text-rose-600"
+              >
                 {item.icon && <item.icon className="size-4" />}
                 {item.label}
               </Link>

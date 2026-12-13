@@ -1,6 +1,6 @@
 "use client";
 
-import * as React from "react";
+// import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
@@ -12,17 +12,18 @@ import {
 } from "@/components/ui/carousel";
 import { useFileStoreBanners } from "@/hooks/useFileStore";
 import { getFileUrl } from "@/services/fileStoreService";
+import { useEffect, useState } from "react";
 
 export function Slider() {
   const { data: banners, isLoading } = useFileStoreBanners(2);
   const slides = banners ?? [];
 
-  const [api, setApi] = React.useState<CarouselApi>();
-  const [selectedIndex, setSelectedIndex] = React.useState(0);
-  const [isPlaying, setIsPlaying] = React.useState(true);
-  const [isInteracting, setIsInteracting] = React.useState(false);
+  const [api, setApi] = useState<CarouselApi>();
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [isInteracting, setIsInteracting] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!api) return;
 
     const handleSelect = () => setSelectedIndex(api.selectedScrollSnap());
@@ -35,7 +36,7 @@ export function Slider() {
     };
   }, [api]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (!api || !isPlaying || isInteracting) return;
 
     const timer = window.setInterval(() => api.scrollNext(), 5000);
@@ -133,7 +134,11 @@ export function Slider() {
           className="absolute bottom-3 right-3 z-20 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/75 text-slate-600 shadow-sm backdrop-blur-sm transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
           aria-label={isPlaying ? "توقف پخش خودکار" : "ادامه پخش خودکار"}
         >
-          {isPlaying ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+          {isPlaying ? (
+            <Pause className="size-3.5" />
+          ) : (
+            <Play className="size-3.5" />
+          )}
         </button>
       </Carousel>
     </section>
