@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { loginSchema } from "@/app/login/schema";
-import type { AuthUser } from "@/app/login/types";
+import { loginSchema } from "@/lib/auth";
+import type { AuthUser } from "@/lib/auth";
 
 const API_URL = process.env.API_URL ?? "http://apiashop.runasp.net/api";
 const AUTH_COOKIE = "auth_token";
@@ -65,57 +65,6 @@ function findTokenInHeaders(response: Response) {
   )?.[1];
 
   return cookieToken ? decodeURIComponent(cookieToken) : null;
-}
-
-function decodeJwtPayload(token: string): JsonRecord {
-  try {
-    const payload = token.split(".")[1];
-    if (!payload) return {};
-
-    return JSON.parse(
-      Buffer.from(payload, "base64url").toString("utf8")
-    ) as JsonRecord;
-  } catch {
-    return {};
-  }
-}
-
-function readString(claims: JsonRecord, keys: string[]) {
-  for (const key of keys) {
-    if (typeof claims[key] === "string" && claims[key]) {
-      return claims[key] as string;
-    }
-  }
-
-  return "";
-}
-
-function getUser(token: string, userName: string): AuthUser {
-  const claims = decodeJwtPayload(token);
-  const rawRole = readString(claims, [
-    "role",
-    "Role",
-    "http://schemas.microsoft.com/ws/2008/06/identity/claims/role",
-  ]).toLowerCase();
-
-  return {
-    id:
-      readString(claims, [
-        "sub",
-        "nameid",
-        "userId",
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier",
-      ]) || userName,
-    email: readString(claims, ["email", "Email"]),
-    name:
-      readString(claims, [
-        "name",
-        "unique_name",
-        "userName",
-        "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name",
-      ]) || userName,
-    role: rawRole.includes("admin") ? "admin" : "customer",
-  };
 }
 
 function getErrorMessage(data: unknown) {

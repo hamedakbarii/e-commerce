@@ -5,8 +5,24 @@ export interface FileStoreItem {
   isActive: boolean;
 }
 
-export const getFileUrl = (path: string) => {
-  if (!path) {
+/**
+ * Some APIs return a file as `{ url, fileId }` instead of a plain string, and
+ * placeholder data can be `null`/a number. Normalize every shape here so a
+ * bad image value can never crash a page while rendering.
+ */
+export const getFileUrl = (value: unknown) => {
+  let path = value;
+
+  if (path && typeof path === "object") {
+    const reference = path as {
+      url?: unknown;
+      filePath?: unknown;
+      path?: unknown;
+    };
+    path = reference.url ?? reference.filePath ?? reference.path;
+  }
+
+  if (typeof path !== "string" || !path) {
     return "";
   }
 

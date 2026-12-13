@@ -14,7 +14,7 @@ import {
   Trash2,
   Truck,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useCartStore, type CartItem } from "@/store/cartStore";
 import { Button } from "@/components/ui/button";
 

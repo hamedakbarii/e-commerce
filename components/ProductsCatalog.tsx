@@ -19,7 +19,7 @@ import {
   Truck,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { useProducts } from "@/hooks/useProducts";
 import { useCartStore } from "@/store/cartStore";
 import { Badge } from "@/components/ui/badge";

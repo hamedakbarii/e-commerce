@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { productService } from "@/services/productService";
 import {
   cartService,

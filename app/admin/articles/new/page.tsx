@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import ArticleForm from "../_components/ArticleForm";
 import { useCreateArticle } from "@/hooks/useArticles";
 import type { ArticleRequest } from "@/services/articleService";

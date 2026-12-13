@@ -53,6 +53,7 @@ export default function GlobalAuthModal() {
 
   return (
     <AuthModal
+      key={`${isOpen ? "open" : "closed"}-${mode}`}
       open={isOpen}
       initialMode={mode}
       onClose={closeAuthModal}

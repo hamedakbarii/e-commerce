@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
 import { loginSchema } from "@/lib/auth";
@@ -37,13 +37,6 @@ export default function AuthModal({
     mobile: "",
     password: "",
   });
-
-  useEffect(() => {
-    if (!open) return;
-
-    setMode(initialMode);
-    setError("");
-  }, [open, initialMode]);
 
   const switchMode = (next: Mode) => {
     setMode(next);

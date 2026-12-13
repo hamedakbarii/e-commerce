@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import { FaPlus, FaSearch, FaTag, FaTimes } from "@/components/Icons";
 import { Button } from "@/components/ui/button";
 import {

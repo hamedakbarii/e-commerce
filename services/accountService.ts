@@ -1,4 +1,4 @@
-import type { LoginPayload, LoginResult } from "@/app/login/types";
+import type { LoginPayload, LoginResult } from "@/lib/auth";
 
 async function getErrorMessage(response: Response) {
   const data = await response.json().catch(() => null);

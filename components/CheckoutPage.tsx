@@ -14,7 +14,7 @@ import {
   ShieldCheck,
   ShoppingBag,
 } from "lucide-react";
-import { toast } from "sonner";
+import { toast } from "@/lib/toast";
 import {
   addressService,
   type SavedAddress,
@@ -541,29 +541,35 @@ export default function CheckoutPage() {
             </div>
 
             <div className="mt-5 max-h-72 space-y-3 overflow-y-auto border-b border-rose-100 pb-5">
-              {items.map((item) => (
-                <div key={item.id} className="flex items-center gap-3">
-                  <div
-                    className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[#fff5f7] bg-contain bg-center bg-no-repeat"
-                    style={
-                      item.image
-                        ? { backgroundImage: `url(${getFileUrl(item.image)})` }
-                        : undefined
-                    }
-                  >
-                    {!item.image && <ShoppingBag className="size-6 text-rose-200" />}
+              {items.map((item) => {
+                const imageUrl = getFileUrl(item.image);
+
+                return (
+                  <div key={item.id} className="flex items-center gap-3">
+                    <div
+                      className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-[#fff5f7] bg-contain bg-center bg-no-repeat"
+                      style={
+                        imageUrl
+                          ? { backgroundImage: `url("${imageUrl}")` }
+                          : undefined
+                      }
+                    >
+                      {!imageUrl && (
+                        <ShoppingBag className="size-6 text-rose-200" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold">{item.name}</p>
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {formatPrice(item.quantity)} عدد
+                      </p>
+                    </div>
+                    <strong className="text-xs">
+                      {formatPrice(item.price * item.quantity)} تومان
+                    </strong>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-xs font-bold">{item.name}</p>
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      {formatPrice(item.quantity)} عدد
-                    </p>
-                  </div>
-                  <strong className="text-xs">
-                    {formatPrice(item.price * item.quantity)} تومان
-                  </strong>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <dl className="mt-5 space-y-4 text-sm">
