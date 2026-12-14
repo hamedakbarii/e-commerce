@@ -114,19 +114,24 @@ export default function NewProductPage() {
   return (
     <div className="container mx-auto flex flex-col gap-5">
       {/* Header */}
-      <div
-        onClick={() => router.back()}
-        className="flex items-center gap-2 text-red-500 cursor-pointer transition-all duration-300 hover:opacity-70 mt-[-30px] mr-[-10px]"
-      >
-        <FaArrowRight className="h-4 w-4" />
-        بازگشت
-      </div>
+      <div className="flex flex-col gap-4">
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => router.back()}
+          className="w-fit gap-2 rounded-full px-3 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700"
+        >
+          <FaArrowRight className="size-4" />
+          بازگشت
+        </Button>
 
-      <div>
-        <h1 className="text-2xl font-bold">ایجاد محصول جدید</h1>
-        <p className="text-gray-500 text-sm mt-1">
-          اطلاعات محصول را به دقت وارد کنید
-        </p>
+        <div>
+          <h1 className="text-2xl font-bold">ایجاد محصول جدید</h1>
+          <p className="mt-1 text-sm text-gray-500">
+            اطلاعات محصول را به دقت وارد کنید
+          </p>
+        </div>
       </div>
 
       <Card className="w-full">

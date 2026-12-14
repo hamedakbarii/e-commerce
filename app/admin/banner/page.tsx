@@ -388,7 +388,7 @@ export default function AdminBanner() {
                 }
               >
                 <SelectTrigger className="mt-1 w-full">
-                  <SelectValue placeholder="دستهبندی را انتخاب کنید" />
+                  <SelectValue placeholder="دسته بندی را انتخاب کنید" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="1">تاپ بار</SelectItem>

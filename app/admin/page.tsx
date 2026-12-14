@@ -84,11 +84,6 @@ export default function AdminDashboard() {
             خلاصه وضعیت فروشگاه بر اساس آخرین داده‌ها
           </p>
         </div>
-        <div className="flex gap-3">
-          <Button asChild variant="outline">
-            <Link href="/admin/products/new">محصول جدید</Link>
-          </Button>
-        </div>
       </div>
 
       {error ? (

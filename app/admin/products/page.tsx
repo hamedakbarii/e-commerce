@@ -40,6 +40,8 @@ interface IProduct {
   status: boolean;
 }
 
+const faNumber = new Intl.NumberFormat("fa-IR").format;
+
 export default function AdminProducts() {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
@@ -104,7 +106,7 @@ export default function AdminProducts() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col gap-6">
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -138,10 +140,10 @@ export default function AdminProducts() {
       </Card>
 
       {/* Products Table */}
-      <Card>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <Table>
+      <Card className="flex min-h-0 flex-1 flex-col">
+        <CardContent className="flex min-h-0 flex-1 flex-col p-0">
+          <div className="min-h-0 flex-1 overflow-auto">
+            <Table className="h-full">
               <TableHeader>
                 <TableRow>
                   <TableHead className="text-right">#</TableHead>
@@ -171,7 +173,7 @@ export default function AdminProducts() {
                   currentProducts.map((product: IProduct, index: number) => (
                     <TableRow key={product.id} className="hover:bg-gray-50">
                       <TableCell className="font-medium">
-                        {startIndex + index + 1}
+                        {faNumber(startIndex + index + 1)}
                       </TableCell>
                       <TableCell>
                         <div className="relative w-12 h-12 rounded-md overflow-hidden bg-gray-100">
@@ -194,15 +196,15 @@ export default function AdminProducts() {
                       <TableCell className="text-sm text-gray-500">
                         {product.code}
                       </TableCell>
-                      <TableCell className="font-bold">
-                        ${product.price.toFixed(2)}
+                      <TableCell className="whitespace-nowrap font-bold">
+                        {faNumber(Math.round(product.price))} تومان
                       </TableCell>
                       <TableCell>
                         <Badge
                           variant="secondary"
                           className="bg-blue-50 text-blue-700"
                         >
-                          {product.sellCount}
+                          {faNumber(product.sellCount)}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -210,7 +212,7 @@ export default function AdminProducts() {
                           variant="secondary"
                           className="bg-gray-50 text-gray-700"
                         >
-                          {product.viewCount}
+                          {faNumber(product.viewCount)}
                         </Badge>
                       </TableCell>
                       <TableCell>
@@ -268,10 +270,12 @@ export default function AdminProducts() {
       {/* Pagination */}
       {totalPages > 1 && (
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-sm text-gray-500">
-            نمایش {startIndex + 1} تا{" "}
-            {Math.min(startIndex + itemsPerPage, filteredProducts.length)} از{" "}
-            {filteredProducts.length} محصول
+          <p className="whitespace-nowrap text-sm text-gray-500">
+            نمایش {faNumber(startIndex + 1)} تا{" "}
+            {faNumber(
+              Math.min(startIndex + itemsPerPage, filteredProducts.length),
+            )}{" "}
+            از {faNumber(filteredProducts.length)} محصول
           </p>
           <Pagination>
             <PaginationContent>
@@ -302,7 +306,7 @@ export default function AdminProducts() {
                         onClick={() => setCurrentPage(page)}
                         isActive={page === currentPage}
                       >
-                        {page}
+                        {faNumber(page)}
                       </PaginationLink>
                     </PaginationItem>
                   );
@@ -331,47 +335,6 @@ export default function AdminProducts() {
               </PaginationItem>
             </PaginationContent>
           </Pagination>
-        </div>
-      )}
-
-      {/* Stat Cards Footer */}
-      {products?.data?.list && products.data.list.length > 0 && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-primary">
-                {products.data.list.length}
-              </p>
-              <p className="text-sm text-gray-500">کل محصولات</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-green-600">
-                {products.data.list.filter((p: IProduct) => p.status).length}
-              </p>
-              <p className="text-sm text-gray-500">محصولات فعال</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-red-600">
-                {products.data.list.filter((p: IProduct) => !p.status).length}
-              </p>
-              <p className="text-sm text-gray-500">محصولات غیرفعال</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-4 text-center">
-              <p className="text-2xl font-bold text-yellow-600">
-                {products.data.list.reduce(
-                  (sum: number, p: IProduct) => sum + p.sellCount,
-                  0
-                )}
-              </p>
-              <p className="text-sm text-gray-500">کل فروش</p>
-            </CardContent>
-          </Card>
         </div>
       )}
     </div>

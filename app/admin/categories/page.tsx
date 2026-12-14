@@ -23,8 +23,19 @@ import {
 } from "@/components/ui/table";
 import { useCategories, useCreateCategory } from "@/hooks/useCategories";
 import { extractCategories } from "@/services/categoryService";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { categorySchema } from "./schema";
 import type { CreateCategoryPayload } from "./types";
+
+const faNumber = new Intl.NumberFormat("fa-IR").format;
 
 const emptyForm: CreateCategoryPayload = {
   parentId: 0,
@@ -36,6 +47,7 @@ const emptyForm: CreateCategoryPayload = {
 
 export default function AdminCategories() {
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<CreateCategoryPayload>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -55,6 +67,14 @@ export default function AdminCategories() {
       category.urlName.toLowerCase().includes(query)
     );
   });
+
+  const itemsPerPage = 10;
+  const totalPages = Math.ceil(filteredCategories.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const currentCategories = filteredCategories.slice(
+    startIndex,
+    startIndex + itemsPerPage,
+  );
 
   const setField = <K extends keyof CreateCategoryPayload>(
     field: K,
@@ -215,7 +235,10 @@ export default function AdminCategories() {
             <FaSearch className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
             <Input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="جست‌وجو براساس عنوان یا نام آدرس..."
               className="pr-10"
             />
@@ -261,9 +284,9 @@ export default function AdminCategories() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredCategories.map((category, index) => (
+                  currentCategories.map((category, index) => (
                     <TableRow key={category.id}>
-                      <TableCell>{index + 1}</TableCell>
+                      <TableCell>{faNumber(startIndex + index + 1)}</TableCell>
                       <TableCell>
                         <div
                           className="flex size-11 items-center justify-center rounded-lg bg-gray-100 bg-cover bg-center"
@@ -297,6 +320,76 @@ export default function AdminCategories() {
           )}
         </CardContent>
       </Card>
+
+      {totalPages > 1 && (
+        <div className="flex flex-col items-center justify-between gap-4 sm:flex-row">
+          <p className="whitespace-nowrap text-sm text-gray-500">
+            نمایش {faNumber(startIndex + 1)} تا{" "}
+            {faNumber(
+              Math.min(startIndex + itemsPerPage, filteredCategories.length),
+            )}{" "}
+            از {faNumber(filteredCategories.length)} دسته بندی
+          </p>
+          <Pagination>
+            <PaginationContent>
+              <PaginationItem>
+                <PaginationPrevious
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
+                  className={
+                    currentPage === 1
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+
+              {[...Array(totalPages)].map((_, i) => {
+                const page = i + 1;
+
+                if (
+                  page === 1 ||
+                  page === totalPages ||
+                  (page >= currentPage - 1 && page <= currentPage + 1)
+                ) {
+                  return (
+                    <PaginationItem key={page}>
+                      <PaginationLink
+                        onClick={() => setCurrentPage(page)}
+                        isActive={page === currentPage}
+                      >
+                        {faNumber(page)}
+                      </PaginationLink>
+                    </PaginationItem>
+                  );
+                }
+                if (page === currentPage - 2 || page === currentPage + 2) {
+                  return (
+                    <PaginationItem key={page}>
+                      <PaginationEllipsis />
+                    </PaginationItem>
+                  );
+                }
+                return null;
+              })}
+
+              <PaginationItem>
+                <PaginationNext
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  className={
+                    currentPage === totalPages
+                      ? "pointer-events-none opacity-50"
+                      : "cursor-pointer"
+                  }
+                />
+              </PaginationItem>
+            </PaginationContent>
+          </Pagination>
+        </div>
+      )}
 
       {!isLoading && !error && (
         <Card>
