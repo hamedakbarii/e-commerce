@@ -113,7 +113,7 @@ export default function AdminCategories() {
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-4" dir="rtl">
       <div className="flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
         <div>
           <h1 className="text-2xl font-bold">دسته‌بندی‌ها</h1>
@@ -249,10 +249,12 @@ export default function AdminCategories() {
       <Card>
         <CardContent className="p-0">
           {isLoading ? (
-            <div className="flex h-56 items-center justify-center">
+            <div className="flex h-48 items-center justify-center">
               <div className="text-center">
                 <div className="inline-block size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-                <p className="mt-2 text-gray-500">در حال دریافت دسته‌بندی‌ها...</p>
+                <p className="mt-2 text-gray-500">
+                  در حال دریافت دسته‌بندی‌ها...
+                </p>
               </div>
             </div>
           ) : error ? (
@@ -277,7 +279,10 @@ export default function AdminCategories() {
               <TableBody>
                 {filteredCategories.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-32 text-center text-gray-500">
+                    <TableCell
+                      colSpan={6}
+                      className="h-32 text-center text-gray-500"
+                    >
                       {search
                         ? "دسته‌بندی مطابق جست‌وجو پیدا نشد"
                         : "هنوز دسته‌بندی‌ای ثبت نشده است"}
@@ -296,15 +301,19 @@ export default function AdminCategories() {
                               : undefined
                           }
                         >
-                          {!category.image && <FaTag className="text-gray-400" />}
+                          {!category.image && (
+                            <FaTag className="text-gray-400" />
+                          )}
                         </div>
                       </TableCell>
-                      <TableCell className="font-medium">{category.title}</TableCell>
+                      <TableCell className="font-medium">
+                        {category.title}
+                      </TableCell>
                       <TableCell className="text-gray-500">
                         {category.parentId === 0
                           ? "دسته‌بندی اصلی"
-                          : categoryTitles.get(category.parentId) ??
-                            `شناسه ${category.parentId}`}
+                          : (categoryTitles.get(category.parentId) ??
+                            `شناسه ${category.parentId}`)}
                       </TableCell>
                       <TableCell dir="ltr" className="text-right text-gray-500">
                         {category.urlName}
@@ -389,20 +398,6 @@ export default function AdminCategories() {
             </PaginationContent>
           </Pagination>
         </div>
-      )}
-
-      {!isLoading && !error && (
-        <Card>
-          <CardContent className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <FaTag />
-            </div>
-            <div>
-              <p className="text-xl font-bold">{categories.length}</p>
-              <p className="text-xs text-gray-500">کل دسته‌بندی‌ها</p>
-            </div>
-          </CardContent>
-        </Card>
       )}
     </div>
   );
