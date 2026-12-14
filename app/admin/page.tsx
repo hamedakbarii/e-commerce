@@ -88,9 +88,6 @@ export default function AdminDashboard() {
           <Button asChild variant="outline">
             <Link href="/admin/products/new">محصول جدید</Link>
           </Button>
-          <Button asChild>
-            <Link href="/admin/reports">گزارش کامل</Link>
-          </Button>
         </div>
       </div>
 

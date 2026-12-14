@@ -10,8 +10,19 @@ import { Upload, X, Loader2, Trash2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-import { fileStore, FileStoreItem, getFileUrl } from "@/services/fileStoreService";
+import {
+  fileStore,
+  FileStoreItem,
+  getFileUrl,
+} from "@/services/fileStoreService";
 
 const uploadSchema = z.object({
   file: z.instanceof(File, {
@@ -35,7 +46,7 @@ export default function AdminBanner() {
   // برای مدیریت URL ساخته شده توسط createObjectURL
   const previewUrlRef = useRef<string | null>(null);
 
-  const form = useForm<UploadFormInput, any, UploadFormValues>({
+  const form = useForm<UploadFormInput, unknown, UploadFormValues>({
     resolver: zodResolver(uploadSchema),
     defaultValues: {
       category: 1,
@@ -117,6 +128,15 @@ export default function AdminBanner() {
       return;
     }
 
+    // تاپ بار فقط یک بنر مجاز است.
+    if (
+      values.category === 1 &&
+      banners.some((banner) => banner.fileStoreCategory === 1)
+    ) {
+      toast.error("فقط یک بنر تاپ بار مجاز است؛ ابتدا بنر موجود را حذف کنید");
+      return;
+    }
+
     setIsUploading(true);
 
     try {
@@ -185,6 +205,9 @@ export default function AdminBanner() {
   const topBarBanners = banners.filter(
     (banner) => banner.fileStoreCategory === 1,
   );
+
+  const selectedCategory = Number(form.watch("category"));
+  const topBarFull = selectedCategory === 1 && topBarBanners.length > 0;
 
   const sliderBanners = banners.filter(
     (banner) => banner.fileStoreCategory === 2,
@@ -353,13 +376,32 @@ export default function AdminBanner() {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             {/* Category */}
             <div>
-              <label className="text-sm font-medium">دسته‌بندی</label>
+              <label className="text-sm font-medium">دسته بندی</label>
 
-              <Input
-                type="number"
-                {...form.register("category")}
-                placeholder="۱: تاپ بار | ۲: اسلایدر"
-              />
+              <Select
+                value={String(selectedCategory || 1)}
+                onValueChange={(value) =>
+                  form.setValue("category", Number(value), {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+              >
+                <SelectTrigger className="mt-1 w-full">
+                  <SelectValue placeholder="دستهبندی را انتخاب کنید" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="1">تاپ بار</SelectItem>
+                  <SelectItem value="2">اسلایدر</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {topBarFull && (
+                <p className="mt-1 text-xs text-amber-600">
+                  فقط یک بنر تاپ بار مجاز است؛ برای آپلود بنر جدید، بنر موجود را
+                  حذف کنید.
+                </p>
+              )}
 
               {form.formState.errors.category && (
                 <p className="text-sm text-red-500">
@@ -408,7 +450,7 @@ export default function AdminBanner() {
             <Button
               type="submit"
               className="w-full gap-2"
-              disabled={isUploading || !selectedFile}
+              disabled={isUploading || !selectedFile || topBarFull}
             >
               {isUploading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

@@ -17,6 +17,7 @@ import { useEffect, useState } from "react";
 export function Slider() {
   const { data: banners, isLoading } = useFileStoreBanners(2);
   const slides = banners ?? [];
+  const hasMultipleSlides = slides.length > 1;
 
   const [api, setApi] = useState<CarouselApi>();
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -37,11 +38,11 @@ export function Slider() {
   }, [api]);
 
   useEffect(() => {
-    if (!api || !isPlaying || isInteracting) return;
+    if (!api || !isPlaying || isInteracting || !hasMultipleSlides) return;
 
     const timer = window.setInterval(() => api.scrollNext(), 5000);
     return () => window.clearInterval(timer);
-  }, [api, isInteracting, isPlaying]);
+  }, [api, hasMultipleSlides, isInteracting, isPlaying]);
 
   if (isLoading) {
     return <div className="aspect-[24/5] w-full animate-pulse bg-rose-50" />;
@@ -90,56 +91,60 @@ export function Slider() {
           ))}
         </CarouselContent>
 
-        <button
-          type="button"
-          onClick={() => api?.scrollPrev()}
-          className="absolute left-3 top-1/2 z-20 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-rose-200 bg-white text-slate-500 shadow-lg transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
-          aria-label="اسلاید قبلی"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
-
-        <button
-          type="button"
-          onClick={() => api?.scrollNext()}
-          className="absolute right-3 top-1/2 z-20 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-rose-200 bg-white text-slate-500 shadow-lg transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
-          aria-label="اسلاید بعدی"
-        >
-          <ChevronRight className="size-5" />
-        </button>
-
-        <div
-          className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/70 px-3 py-2 shadow-sm backdrop-blur-sm"
-          aria-label="انتخاب اسلاید"
-        >
-          {slides.map((banner, index) => (
+        {hasMultipleSlides ? (
+          <>
             <button
               type="button"
-              key={banner.id}
-              onClick={() => api?.scrollTo(index)}
-              className={`size-2 rounded-full transition-all ${
-                selectedIndex === index
-                  ? "bg-slate-900 ring-2 ring-white"
-                  : "bg-slate-400 hover:bg-rose-600"
-              }`}
-              aria-label={`رفتن به اسلاید ${index + 1}`}
-              aria-current={selectedIndex === index ? "true" : undefined}
-            />
-          ))}
-        </div>
+              onClick={() => api?.scrollPrev()}
+              className="absolute left-3 top-1/2 z-20 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-rose-200 bg-white text-slate-500 shadow-lg transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
+              aria-label="اسلاید قبلی"
+            >
+              <ChevronLeft className="size-5" />
+            </button>
 
-        <button
-          type="button"
-          onClick={() => setIsPlaying((current) => !current)}
-          className="absolute bottom-3 right-3 z-20 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/75 text-slate-600 shadow-sm backdrop-blur-sm transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
-          aria-label={isPlaying ? "توقف پخش خودکار" : "ادامه پخش خودکار"}
-        >
-          {isPlaying ? (
-            <Pause className="size-3.5" />
-          ) : (
-            <Play className="size-3.5" />
-          )}
-        </button>
+            <button
+              type="button"
+              onClick={() => api?.scrollNext()}
+              className="absolute right-3 top-1/2 z-20 flex size-10 -translate-y-1/2 items-center justify-center rounded-full border border-rose-200 bg-white text-slate-500 shadow-lg transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
+              aria-label="اسلاید بعدی"
+            >
+              <ChevronRight className="size-5" />
+            </button>
+
+            <div
+              className="absolute bottom-3 left-1/2 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white/70 px-3 py-2 shadow-sm backdrop-blur-sm"
+              aria-label="انتخاب اسلاید"
+            >
+              {slides.map((banner, index) => (
+                <button
+                  type="button"
+                  key={banner.id}
+                  onClick={() => api?.scrollTo(index)}
+                  className={`size-2 rounded-full transition-all ${
+                    selectedIndex === index
+                      ? "bg-slate-900 ring-2 ring-white"
+                      : "bg-slate-400 hover:bg-rose-600"
+                  }`}
+                  aria-label={`رفتن به اسلاید ${index + 1}`}
+                  aria-current={selectedIndex === index ? "true" : undefined}
+                />
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsPlaying((current) => !current)}
+              className="absolute bottom-3 right-3 z-20 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/75 text-slate-600 shadow-sm backdrop-blur-sm transition hover:bg-rose-600 hover:text-white md:opacity-0 md:group-hover/slider:opacity-100 md:group-focus-within/slider:opacity-100"
+              aria-label={isPlaying ? "توقف پخش خودکار" : "ادامه پخش خودکار"}
+            >
+              {isPlaying ? (
+                <Pause className="size-3.5" />
+              ) : (
+                <Play className="size-3.5" />
+              )}
+            </button>
+          </>
+        ) : null}
       </Carousel>
     </section>
   );

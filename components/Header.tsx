@@ -149,7 +149,7 @@ const Header = () => {
     >
       <div className="w-full bg-rose-600 text-white">
         {topBarBanner ? (
-          <div className="relative aspect-[4/1] w-full overflow-hidden bg-rose-600 sm:aspect-[6/1] md:aspect-[12/1]">
+          <div className="relative h-14 w-full overflow-hidden bg-rose-600 sm:h-16 md:h-[72px]">
             <Image
               src={getFileUrl(topBarBanner.filePath)}
               alt="بنر تاپ بار"
