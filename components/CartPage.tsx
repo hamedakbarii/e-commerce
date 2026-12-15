@@ -15,6 +15,7 @@ import {
   Truck,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { getFileUrl } from "@/services/fileStoreService";
 import { useCartStore, type CartItem } from "@/store/cartStore";
 import { Button } from "@/components/ui/button";
 
@@ -161,7 +162,10 @@ export default function CartPage() {
 
         <div className="grid items-start gap-7 lg:grid-cols-[1fr_360px]">
           <div className="space-y-4">
-            {items.map((item) => (
+            {items.map((item) => {
+              const imageUrl = getFileUrl(item.image);
+
+              return (
               <article
                 key={item.id}
                 className="grid gap-5 rounded-3xl border border-rose-100 bg-white p-4 shadow-sm sm:grid-cols-[150px_1fr] sm:p-5"
@@ -169,10 +173,14 @@ export default function CartPage() {
                 <Link
                   href={`/products/${item.id}`}
                   className="flex aspect-square items-center justify-center rounded-2xl bg-[#fff5f7] bg-contain bg-center bg-no-repeat"
-                  style={item.image ? { backgroundImage: `url(${item.image})` } : undefined}
+                  style={
+                    imageUrl
+                      ? { backgroundImage: `url("${imageUrl}")` }
+                      : undefined
+                  }
                   aria-label={`مشاهده ${item.name}`}
                 >
-                  {!item.image && <ShoppingBag className="size-12 text-rose-200" />}
+                  {!imageUrl && <ShoppingBag className="size-12 text-rose-200" />}
                 </Link>
 
                 <div className="flex min-w-0 flex-col">
@@ -231,7 +239,8 @@ export default function CartPage() {
                   </div>
                 </div>
               </article>
-            ))}
+              );
+            })}
 
             <Button asChild variant="outline" className="h-11 rounded-xl bg-white">
               <Link href="/products">

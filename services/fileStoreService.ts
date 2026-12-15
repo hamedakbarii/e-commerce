@@ -56,7 +56,13 @@ export const fileStore = {
       body: formData,
     });
 
-    return res.json();
+    const data = await res.json().catch(() => null);
+
+    if (!res.ok) {
+      throw new Error(data?.message ?? "خطا در آپلود فایل");
+    }
+
+    return data;
   },
 
   // حذف

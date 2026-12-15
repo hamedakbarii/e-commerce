@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { getFileUrl } from "@/services/fileStoreService";
 import { useProducts } from "@/hooks/useProducts";
 import { useCartStore } from "@/store/cartStore";
 import { Badge } from "@/components/ui/badge";
@@ -37,7 +38,7 @@ interface Product {
   title: string;
   code?: string;
   price: number;
-  image?: string;
+  image?: string | { url?: string | null; fileId?: number | null } | null;
   shortDescription?: string;
   sellCount?: number;
   viewCount?: number;
@@ -186,7 +187,7 @@ export default function ProductsCatalog({
       name: product.title,
       price: product.price,
       quantity: 1,
-      image: product.image ?? "",
+      image: getFileUrl(product.image),
     });
     toast.success(`«${product.title}» به سبد خرید اضافه شد`);
   };
@@ -406,7 +407,10 @@ export default function ProductsCatalog({
               </div>
             ) : (
               <div className={view === "grid" ? "grid gap-5 sm:grid-cols-2 xl:grid-cols-3" : "space-y-4"}>
-                {visibleProducts.map((product) => (
+                {visibleProducts.map((product) => {
+                  const imageUrl = getFileUrl(product.image);
+
+                  return (
                   <article
                     key={product.id}
                     className={`group overflow-hidden rounded-3xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/8 ${view === "list" ? "sm:flex sm:min-h-56" : ""}`}
@@ -414,10 +418,14 @@ export default function ProductsCatalog({
                     <Link
                       href={`/products/${product.id}`}
                       className={`relative flex items-center justify-center bg-linear-to-br from-slate-50 to-slate-100 bg-contain bg-center bg-no-repeat ${view === "list" ? "aspect-square sm:w-60 sm:shrink-0" : "aspect-square"}`}
-                      style={product.image ? { backgroundImage: `url(${product.image})` } : undefined}
+                      style={
+                        imageUrl
+                          ? { backgroundImage: `url("${imageUrl}")` }
+                          : undefined
+                      }
                       aria-label={`مشاهده ${product.title}`}
                     >
-                      {!product.image && <ShoppingBag className="size-16 text-slate-300 transition group-hover:scale-110" />}
+                      {!imageUrl && <ShoppingBag className="size-16 text-slate-300 transition group-hover:scale-110" />}
                       <Badge className={`absolute right-4 top-4 ${product.status === false ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}>
                         {product.status === false ? "ناموجود" : "موجود"}
                       </Badge>
@@ -448,7 +456,8 @@ export default function ProductsCatalog({
                       </div>
                     </div>
                   </article>
-                ))}
+                  );
+                })}
               </div>
             )}
 

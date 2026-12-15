@@ -196,7 +196,18 @@ function normalizeFavorites(value: unknown): FavoriteProduct[] {
         id,
         title: pickString(item, ["title", "name"]) || `محصول #${id}`,
         price: pickNumber(item, ["price"]),
-        image: pickString(item, ["image", "imageName", "imageUrl"]),
+        image: (() => {
+          const raw = item.image ?? item.imageName ?? item.imageUrl;
+
+          if (typeof raw === "string") return raw;
+          if (raw && typeof raw === "object") {
+            const reference = raw as JsonRecord;
+
+            return typeof reference.url === "string" ? reference.url : "";
+          }
+
+          return "";
+        })(),
         shortDescription: pickString(item, ["shortDescription", "description"]),
         available: item.status !== false,
       },

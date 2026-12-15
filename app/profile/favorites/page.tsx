@@ -7,6 +7,7 @@ import { toast } from "@/lib/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { profileService } from "@/services/profileService";
+import { getFileUrl } from "@/services/fileStoreService";
 import { useAuthStore } from "@/store/authStore";
 
 function formatPrice(price: number) {
@@ -83,7 +84,10 @@ export default function FavoritesPage() {
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {favorites.map((product) => (
+          {favorites.map((product) => {
+            const imageUrl = getFileUrl(product.image);
+
+            return (
             <article
               key={product.id}
               className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/8"
@@ -92,13 +96,13 @@ export default function FavoritesPage() {
                 href={`/products/${product.id}`}
                 className="relative flex aspect-square items-center justify-center bg-linear-to-br from-slate-50 to-slate-100 bg-contain bg-center bg-no-repeat"
                 style={
-                  product.image
-                    ? { backgroundImage: `url(${product.image})` }
+                  imageUrl
+                    ? { backgroundImage: `url("${imageUrl}")` }
                     : undefined
                 }
                 aria-label={`مشاهده ${product.title}`}
               >
-                {!product.image && <Heart className="size-14 text-slate-200" />}
+                {!imageUrl && <Heart className="size-14 text-slate-200" />}
                 <Badge
                   className={`absolute right-4 top-4 ${
                     product.available
@@ -140,7 +144,8 @@ export default function FavoritesPage() {
                 </div>
               </div>
             </article>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import { Loader2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "@/lib/toast";
@@ -10,14 +12,12 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -30,41 +30,97 @@ import {
   InputGroupText,
   InputGroupTextarea,
 } from "@/components/ui/input-group";
-import { FaArrowRight } from "@/components/Icons";
+import AutoCompleteUi, {
+  type AutoCompleteOption,
+} from "@/components/AutoCompleteUi";
+import { FaArrowRight, FaUpload } from "@/components/Icons";
+import { fileStore, getFileUrl } from "@/services/fileStoreService";
+import { extractCategories } from "@/services/categoryService";
+import { useCategories } from "@/hooks/useCategories";
+import { useBrandOptions, useColorOptions } from "@/hooks/useProductSelects";
 import { ProductFormValues } from "../types";
 import { formSchema } from "../schema";
 import { useCreateProduct } from "@/hooks/useProducts";
 
-function IdsInput({
-  value,
-  onChange,
-}: {
-  value: number[];
-  onChange: (value: number[]) => void;
-}) {
-  const [text, setText] = useState(value.join(", "));
+type UploadedFile = { url: string; fileId: number | null };
 
-  return (
-    <Input
-      value={text}
-      placeholder="مثال: 1, 2, 3"
-      onChange={(event) => {
-        const nextText = event.target.value;
-        setText(nextText);
-        onChange(
-          nextText
-            .split(",")
-            .map((item) => Number(item.trim()))
-            .filter((item) => Number.isInteger(item) && item > 0)
-        );
-      }}
-    />
-  );
+function extractUploadedFile(result: unknown): UploadedFile {
+  const root = (result ?? {}) as Record<string, unknown>;
+  const data = (root.data ?? root) as Record<string, unknown>;
+  const file = (data.file ?? data) as Record<string, unknown>;
+
+  const rawUrl = file.url ?? file.filePath ?? file.path;
+  const rawId = file.fileId ?? file.id;
+
+  return {
+    url: typeof rawUrl === "string" ? rawUrl : "",
+    fileId:
+      rawId !== null && rawId !== undefined && Number.isFinite(Number(rawId))
+        ? Number(rawId)
+        : null,
+  };
 }
 
 export default function NewProductPage() {
   const router = useRouter();
   const createProduct = useCreateProduct();
+  const { data: categoriesData } = useCategories();
+  const { data: colorOptions = [] } = useColorOptions();
+  const { data: brandOptions = [] } = useBrandOptions();
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
+
+  const categoryOptions = useMemo(() => {
+    const categories = extractCategories(categoriesData);
+    const titles = new Map(
+      categories.map((category) => [category.id, category.title]),
+    );
+
+    return categories.map((category) => {
+      const parent = category.parentId
+        ? titles.get(category.parentId)
+        : undefined;
+
+      return {
+        id: category.id,
+        label: parent ? `${parent} / ${category.title}` : category.title,
+        hint: parent,
+      };
+    });
+  }, [categoriesData]);
+
+  const selectFields: Array<{
+    name: "colorsIds" | "brandsIds" | "categoriesIds";
+    label: string;
+    options: AutoCompleteOption[];
+    placeholder: string;
+    searchPlaceholder: string;
+    multiple: boolean;
+  }> = [
+    {
+      name: "colorsIds",
+      label: "رنگ ها",
+      options: colorOptions,
+      placeholder: "رنگ ها را انتخاب کنید",
+      searchPlaceholder: "جستجوی رنگ...",
+      multiple: true,
+    },
+    {
+      name: "brandsIds",
+      label: "برند",
+      options: brandOptions,
+      placeholder: "برند را انتخاب کنید",
+      searchPlaceholder: "جستجوی برند...",
+      multiple: true,
+    },
+    {
+      name: "categoriesIds",
+      label: "دسته بندی محصول",
+      options: categoryOptions,
+      placeholder: "دسته بندی را انتخاب کنید",
+      searchPlaceholder: "جستجوی دسته بندی...",
+      multiple: false,
+    },
+  ];
 
   const form = useForm<ProductFormValues>({
     resolver: zodResolver(formSchema),
@@ -75,6 +131,7 @@ export default function NewProductPage() {
       shortDescription: "",
       description: "",
       image: "",
+      imageFileId: null,
       productGalleries: [],
       productFeatures: [],
       colorsIds: [],
@@ -87,11 +144,58 @@ export default function NewProductPage() {
     control: form.control,
     name: "productGalleries",
   });
+
   const features = useFieldArray({
     control: form.control,
     name: "productFeatures",
   });
+
   const preview = useWatch({ control: form.control });
+
+  async function handleUpload(
+    file: File | undefined,
+    target: "image" | number,
+  ) {
+    if (!file) return;
+
+    const key = target === "image" ? "image" : `gallery-${target}`;
+    setUploadingField(key);
+
+    try {
+      const result = await fileStore.upload({ file, category: 3 });
+      const uploaded = extractUploadedFile(result);
+
+      if (!uploaded.url) {
+        throw new Error("آدرس فایل در پاسخ پیدا نشد");
+      }
+
+      if (target === "image") {
+        form.setValue("image", uploaded.url, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+        form.setValue("imageFileId", uploaded.fileId, { shouldDirty: true });
+        toast.success("تصویر اصلی آپلود شد");
+      } else {
+        form.setValue(`productGalleries.${target}.imageName`, uploaded.url, {
+          shouldValidate: true,
+          shouldDirty: true,
+        });
+        form.setValue(
+          `productGalleries.${target}.imageFileId`,
+          uploaded.fileId,
+          { shouldDirty: true },
+        );
+        toast.success("تصویر گالری آپلود شد");
+      }
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "خطا در آپلود تصویر",
+      );
+    } finally {
+      setUploadingField(null);
+    }
+  }
 
   async function onSubmit(data: ProductFormValues) {
     try {
@@ -112,47 +216,52 @@ export default function NewProductPage() {
   }
 
   return (
-    <div className="container mx-auto flex flex-col gap-5">
+    <div className="container mx-auto flex flex-col gap-7 px-4 py-6 md:px-6">
       {/* Header */}
-      <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3 rounded-md border border-rose-100 bg-linear-to-l from-rose-50/80 to-white p-5 shadow-sm">
         <Button
           type="button"
           variant="ghost"
           size="sm"
           onClick={() => router.back()}
-          className="w-fit gap-2 rounded-full px-3 text-rose-600 transition hover:bg-rose-50 hover:text-rose-700"
+          className="w-10 h-10 w-fit rounded-full border border-rose-100 bg-white text-rose-700 shadow-sm transition hover:bg-rose-100 cursor-pointer"
         >
           <FaArrowRight className="size-4" />
-          بازگشت
         </Button>
 
         <div>
-          <h1 className="text-2xl font-bold">ایجاد محصول جدید</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            اطلاعات محصول را به دقت وارد کنید
-          </p>
+          <div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-slate-800">
+              ایجاد محصول جدید
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              اطلاعات و مشخصات محصول را در بخش‌های زیر وارد کنید
+            </p>
+          </div>
         </div>
       </div>
 
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle>اطلاعات محصول</CardTitle>
-          <CardDescription>
-            تمام فیلدهای علامت‌دار شده با{" "}
-            <span className="text-red-500">*</span> اجباری هستند
-          </CardDescription>
+      <Card className="w-full overflow-hidden rounded-md border border-rose-100 bg-white shadow-sm">
+        <CardHeader className="border-b border-rose-100 bg-linear-to-l from-rose-50/80 via-white to-white px-6 py-2">
+          <CardTitle className="text-lg font-bold text-slate-800">
+            اطلاعات محصول
+          </CardTitle>
         </CardHeader>
 
-        <CardContent>
-          <form id="product-form" onSubmit={form.handleSubmit(onSubmit)}>
-            <FieldGroup className="space-y-6 grid grid-cols-2">
+        <div>
+          <form
+            id="product-form"
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="p-2"
+          >
+            <FieldGroup className="md:grid-cols-3">
               {/* نام محصول */}
               <Controller
                 name="title"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldTitle>
+                  <Field className="" data-invalid={fieldState.invalid}>
+                    <FieldTitle className="text-sm font-semibold text-slate-700">
                       نام محصول <span className="text-red-500">*</span>
                     </FieldTitle>
                     <Input
@@ -162,9 +271,7 @@ export default function NewProductPage() {
                       placeholder="مثال: هدفون بی سیم سونی"
                       autoComplete="off"
                     />
-                    <FieldDescription>
-                      نام محصول را به صورت کامل وارد کنید
-                    </FieldDescription>
+
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
@@ -177,8 +284,8 @@ export default function NewProductPage() {
                 name="code"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldTitle>
+                  <Field className="" data-invalid={fieldState.invalid}>
+                    <FieldTitle className="text-sm font-semibold text-slate-700">
                       کد محصول <span className="text-red-500">*</span>
                     </FieldTitle>
                     <Input
@@ -188,9 +295,7 @@ export default function NewProductPage() {
                       placeholder="مثال: PRD-001"
                       autoComplete="off"
                     />
-                    <FieldDescription>
-                      کد یکتای محصول را وارد کنید
-                    </FieldDescription>
+
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
@@ -203,27 +308,24 @@ export default function NewProductPage() {
                 name="price"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldTitle>
+                  <Field className="" data-invalid={fieldState.invalid}>
+                    <FieldTitle className="text-sm font-semibold text-slate-700">
                       قیمت <span className="text-red-500">*</span>
                     </FieldTitle>
                     <Input
                       {...field}
                       id="product-price"
-                      type="number"
+                      type="string"
                       aria-invalid={fieldState.invalid}
                       placeholder="۰"
                       autoComplete="off"
                       onChange={(e) => {
                         const value = e.target.value;
                         field.onChange(
-                          value === "" ? undefined : Number(value)
+                          value === "" ? undefined : Number(value),
                         );
                       }}
                     />
-                    <FieldDescription>
-                      قیمت محصول را به دلار وارد کنید
-                    </FieldDescription>
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
@@ -231,28 +333,100 @@ export default function NewProductPage() {
                 )}
               />
 
-              {/* تصویر */}
+              {selectFields.map((config) => (
+                <Controller
+                  key={config.name}
+                  name={config.name}
+                  control={form.control}
+                  render={({ field, fieldState }) => (
+                    <Field className="" data-invalid={fieldState.invalid}>
+                      <FieldLabel>{config.label}</FieldLabel>
+                      <AutoCompleteUi
+                        options={config.options}
+                        value={field.value ?? []}
+                        onChange={field.onChange}
+                        placeholder={config.placeholder}
+                        searchPlaceholder={config.searchPlaceholder}
+                        multiple={config.multiple}
+                        invalid={fieldState.invalid}
+                      />
+
+                      {fieldState.invalid && (
+                        <FieldError errors={[fieldState.error]} />
+                      )}
+                    </Field>
+                  )}
+                />
+              ))}
+
+              {/* تصویر اصلی */}
               <Controller
                 name="image"
                 control={form.control}
-                render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor="product-image">آدرس تصویر</FieldLabel>
-                    <Input
-                      {...field}
-                      id="product-image"
-                      aria-invalid={fieldState.invalid}
-                      placeholder="https://example.com/image.jpg"
-                      autoComplete="off"
-                    />
-                    <FieldDescription>
-                      آدرس کامل تصویر اصلی محصول را وارد کنید
-                    </FieldDescription>
-                    {fieldState.invalid && (
-                      <FieldError errors={[fieldState.error]} />
-                    )}
-                  </Field>
-                )}
+                render={({ field, fieldState }) => {
+                  const imageUrl = field.value ? getFileUrl(field.value) : "";
+
+                  return (
+                    <Field className="" data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="product-image">
+                        تصویر اصلی
+                      </FieldLabel>
+
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div className="relative size-28 shrink-0 overflow-hidden rounded-2xl border-2 border-dashed border-rose-200 bg-gradient-to-br from-rose-50 to-white shadow-inner">
+                          {imageUrl ? (
+                            <Image
+                              src={imageUrl}
+                              alt="پیشنمایش تصویر محصول"
+                              fill
+                              unoptimized
+                              sizes="80px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="flex size-full flex-col items-center justify-center gap-2 text-xs font-medium text-rose-400">
+                              بدون تصویر
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <Input
+                            {...field}
+                            id="product-image"
+                            dir="ltr"
+                            aria-invalid={fieldState.invalid}
+                            placeholder="https://example.com/image.jpg"
+                            autoComplete="off"
+                          />
+                          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 shadow-sm transition hover:border-rose-300 hover:bg-rose-100">
+                            {uploadingField === "image" ? (
+                              <Loader2 className="size-4 animate-spin" />
+                            ) : (
+                              <FaUpload className="size-4" />
+                            )}
+                            {uploadingField === "image"
+                              ? "در حال آپلود..."
+                              : "آپلود تصویر"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              disabled={uploadingField === "image"}
+                              onChange={(event) =>
+                                handleUpload(event.target.files?.[0], "image")
+                              }
+                            />
+                          </label>
+                        </div>
+                      </div>
+
+                      {fieldState.invalid && (
+                        <FieldError errors={[fieldState.error]} />
+                      )}
+                    </Field>
+                  );
+                }}
               />
 
               {/* توضیح کوتاه */}
@@ -260,8 +434,11 @@ export default function NewProductPage() {
                 name="shortDescription"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldTitle>
+                  <Field
+                    className="md:col-span-2"
+                    data-invalid={fieldState.invalid}
+                  >
+                    <FieldTitle className="mb-1.5 text-sm font-semibold text-slate-700">
                       توضیح کوتاه <span className="text-red-500">*</span>
                     </FieldTitle>
                     <InputGroup>
@@ -270,18 +447,16 @@ export default function NewProductPage() {
                         id="product-short-desc"
                         placeholder="توضیح مختصر درباره محصول..."
                         rows={3}
-                        className="min-h-16 resize-none"
+                        className="min-h-20 resize-none rounded-xl border-slate-200 bg-slate-50/50 transition focus-visible:border-rose-300 focus-visible:bg-white focus-visible:ring-rose-200"
                         aria-invalid={fieldState.invalid}
                       />
                       <InputGroupAddon align="block-end">
                         <InputGroupText className="tabular-nums">
-                          {field.value.length}/200 characters
+                          {field.value.length}/200 کاراکتر
                         </InputGroupText>
                       </InputGroupAddon>
                     </InputGroup>
-                    <FieldDescription>
-                      توضیح کوتاهی که در کارت محصولات نمایش داده میشود
-                    </FieldDescription>
+
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
@@ -294,8 +469,11 @@ export default function NewProductPage() {
                 name="description"
                 control={form.control}
                 render={({ field, fieldState }) => (
-                  <Field data-invalid={fieldState.invalid}>
-                    <FieldTitle>
+                  <Field
+                    className="md:col-span-2"
+                    data-invalid={fieldState.invalid}
+                  >
+                    <FieldTitle className="mb-1.5 text-sm font-semibold text-slate-700">
                       توضیح کامل <span className="text-red-500">*</span>
                     </FieldTitle>
                     <InputGroup>
@@ -304,18 +482,16 @@ export default function NewProductPage() {
                         id="product-desc"
                         placeholder="توضیحات کامل و دقیق محصول..."
                         rows={6}
-                        className="min-h-24 resize-none"
+                        className="min-h-32 resize-none rounded-xl border-slate-200 bg-slate-50/50 transition focus-visible:border-rose-300 focus-visible:bg-white focus-visible:ring-rose-200"
                         aria-invalid={fieldState.invalid}
                       />
                       <InputGroupAddon align="block-end">
                         <InputGroupText className="tabular-nums">
-                          {field.value.length}/1000 characters
+                          {field.value.length}/1000 کاراکتر
                         </InputGroupText>
                       </InputGroupAddon>
                     </InputGroup>
-                    <FieldDescription>
-                      توضیحات کامل و دقیق محصول را وارد کنید
-                    </FieldDescription>
+
                     {fieldState.invalid && (
                       <FieldError errors={[fieldState.error]} />
                     )}
@@ -323,84 +499,80 @@ export default function NewProductPage() {
                 )}
               />
 
-              {(["colorsIds", "categoriesIds", "brandsIds"] as const).map(
-                (name) => {
-                  const labels = {
-                    colorsIds: "شناسه رنگ‌ها",
-                    categoriesIds: "شناسه دسته‌بندی‌ها",
-                    brandsIds: "شناسه برندها",
-                  };
-
-                  return (
-                    <Controller
-                      key={name}
-                      name={name}
-                      control={form.control}
-                      render={({ field, fieldState }) => (
-                        <Field data-invalid={fieldState.invalid}>
-                          <FieldLabel>{labels[name]}</FieldLabel>
-                          <IdsInput
-                            value={field.value}
-                            onChange={field.onChange}
-                          />
-                          <FieldDescription>
-                            شناسه‌ها را با ویرگول از هم جدا کنید
-                          </FieldDescription>
-                          {fieldState.invalid && (
-                            <FieldError errors={[fieldState.error]} />
-                          )}
-                        </Field>
-                      )}
-                    />
-                  );
-                }
-              )}
-
-              <div className="col-span-2 space-y-4 rounded-lg border p-4">
+              <div className="space-y-4 rounded-2xl border border-rose-100 bg-linear-to-br from-rose-50/50 to-white p-5 md:col-span-2">
                 <div className="flex items-center justify-between">
                   <h2 className="font-semibold">گالری محصول</h2>
                   <Button
                     type="button"
                     variant="outline"
                     onClick={() =>
-                      galleries.append({ displayPriority: 0, imageName: "" })
+                      galleries.append({
+                        displayPriority: 0,
+                        imageName: "",
+                        imageFileId: null,
+                      })
                     }
                   >
                     افزودن تصویر
                   </Button>
                 </div>
-                {galleries.fields.map((gallery, index) => (
-                  <div
-                    key={gallery.id}
-                    className="grid gap-3 md:grid-cols-[1fr_160px_auto]"
-                  >
-                    <Input
-                      placeholder="نام یا آدرس تصویر"
-                      {...form.register(`productGalleries.${index}.imageName`)}
-                    />
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="اولویت نمایش"
-                      {...form.register(
-                        `productGalleries.${index}.displayPriority`,
-                        {
-                          valueAsNumber: true,
-                        }
-                      )}
-                    />
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      onClick={() => galleries.remove(index)}
+                {galleries.fields.map((gallery, index) => {
+                  const isUploading = uploadingField === `gallery-${index}`;
+
+                  return (
+                    <div
+                      key={gallery.id}
+                      className="grid gap-3 rounded-xl border border-rose-100 bg-white p-4 shadow-sm transition hover:border-rose-200 md:grid-cols-[1fr_130px_auto_auto] md:items-center"
                     >
-                      حذف
-                    </Button>
-                  </div>
-                ))}
+                      <Input
+                        dir="ltr"
+                        placeholder="آدرس تصویر"
+                        {...form.register(
+                          `productGalleries.${index}.imageName`,
+                        )}
+                      />
+                      <Input
+                        type="number"
+                        min={0}
+                        placeholder="اولویت"
+                        {...form.register(
+                          `productGalleries.${index}.displayPriority`,
+                          {
+                            valueAsNumber: true,
+                          },
+                        )}
+                      />
+                      <label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-rose-100 bg-white px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
+                        {isUploading ? (
+                          <Loader2 className="size-4 animate-spin" />
+                        ) : (
+                          <FaUpload className="size-4" />
+                        )}
+                        {isUploading ? "آپلود..." : "آپلود"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          disabled={isUploading}
+                          onChange={(event) =>
+                            handleUpload(event.target.files?.[0], index)
+                          }
+                        />
+                      </label>
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => galleries.remove(index)}
+                      >
+                        حذف
+                      </Button>
+                    </div>
+                  );
+                })}
               </div>
 
-              <div className="col-span-2 space-y-4 rounded-lg border p-4">
+              <div className="space-y-4 rounded-2xl border border-rose-100 bg-linear-to-br from-rose-50/50 to-white p-5 md:col-span-2">
                 <div className="flex items-center justify-between">
                   <h2 className="font-semibold">ویژگی‌های محصول</h2>
                   <Button
@@ -420,7 +592,7 @@ export default function NewProductPage() {
                 {features.fields.map((feature, index) => (
                   <div
                     key={feature.id}
-                    className="grid gap-3 md:grid-cols-[160px_160px_1fr_auto]"
+                    className="grid gap-3 rounded-xl border border-rose-100 bg-rose-50/30 p-4 md:grid-cols-[160px_160px_minmax(0,1fr)_80px] md:items-center"
                   >
                     <Input
                       type="number"
@@ -428,7 +600,7 @@ export default function NewProductPage() {
                       placeholder="شناسه گروه ویژگی"
                       {...form.register(
                         `productFeatures.${index}.productFeaturesCategoryId`,
-                        { valueAsNumber: true }
+                        { valueAsNumber: true },
                       )}
                     />
                     <Input
@@ -437,13 +609,13 @@ export default function NewProductPage() {
                       placeholder="شناسه ویژگی"
                       {...form.register(
                         `productFeatures.${index}.productFeaturesId`,
-                        { valueAsNumber: true }
+                        { valueAsNumber: true },
                       )}
                     />
                     <Input
                       placeholder="مقدار ویژگی"
                       {...form.register(
-                        `productFeatures.${index}.featureValue`
+                        `productFeatures.${index}.featureValue`,
                       )}
                     />
                     <Button
@@ -458,9 +630,9 @@ export default function NewProductPage() {
               </div>
             </FieldGroup>
           </form>
-        </CardContent>
+        </div>
 
-        <CardFooter className="flex justify-between">
+        <CardFooter className="flex flex-col-reverse gap-3 border-t border-rose-100 bg-rose-50/40 px-5 py-4 sm:flex-row sm:justify-between md:px-7">
           <Button type="button" variant="outline" onClick={() => form.reset()}>
             بازنشانی
           </Button>
@@ -485,9 +657,11 @@ export default function NewProductPage() {
 
       {/* خلاصه اطلاعات */}
       {preview.title && (
-        <Card className="w-full max-w-2xl mx-auto mt-6">
+        <Card className="w-full max-w-3xl mx-auto mt-2 overflow-hidden rounded-2xl border border-rose-100 shadow-sm">
           <CardHeader>
-            <CardTitle className="text-sm">پیش‌نمایش محصول</CardTitle>
+            <CardTitle className="text-sm font-bold text-rose-700">
+              پیش‌نمایش محصول
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
@@ -501,7 +675,7 @@ export default function NewProductPage() {
               </div>
               <div>
                 <span className="text-gray-500">قیمت:</span>
-                <p className="font-medium">{preview.price || 0}</p>
+                <p className="font-medium">{preview.price}</p>
               </div>
               {preview.shortDescription && (
                 <div className="col-span-2 md:col-span-3">

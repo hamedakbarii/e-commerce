@@ -34,10 +34,27 @@ export async function POST(request: Request) {
       );
     }
 
+    const { image, imageFileId, productGalleries, ...rest } = validation.data;
+
+    const payload = {
+      ...rest,
+      image: {
+        url: image || null,
+        fileId: imageFileId ?? null,
+      },
+      productGalleries: productGalleries.map((gallery) => ({
+        displayPriority: gallery.displayPriority,
+        image: {
+          url: gallery.imageName || null,
+          fileId: gallery.imageFileId ?? null,
+        },
+      })),
+    };
+
     const response = await fetch(`${API_URL}/product`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(validation.data),
+      body: JSON.stringify(payload),
     });
     const data = await response.json().catch(() => null);
 

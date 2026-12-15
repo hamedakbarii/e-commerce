@@ -2,8 +2,15 @@
 
 import { useState } from "react";
 import Link from "next/link";
-// import Image from "next/image";
-import { FaPlus, FaEdit, FaTrash, FaSearch, FaEye } from "@/components/Icons";
+import Image from "next/image";
+import {
+  FaPlus,
+  FaEdit,
+  FaTrash,
+  FaSearch,
+  FaEye,
+  FaTag,
+} from "@/components/Icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +23,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { getFileUrl } from "@/services/fileStoreService";
 import { useProducts } from "@/hooks/useProducts";
 import {
   Pagination,
@@ -34,7 +42,10 @@ interface IProduct {
   price: number;
   shortDescription: string;
   description: string;
-  image: string;
+  image:
+    | string
+    | { url?: string | null; fileId?: number | null }
+    | null;
   viewCount: number;
   sellCount: number;
   status: boolean;
@@ -54,7 +65,7 @@ export default function AdminProducts() {
     ) || [];
 
   // صفحه‌بندی
-  const itemsPerPage = 5;
+  const itemsPerPage = 8;
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const currentProducts = filteredProducts.slice(
@@ -170,19 +181,30 @@ export default function AdminProducts() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  currentProducts.map((product: IProduct, index: number) => (
+                  currentProducts.map((product: IProduct, index: number) => {
+                    const imageUrl = getFileUrl(product.image);
+
+                    return (
                     <TableRow key={product.id} className="hover:bg-gray-50">
                       <TableCell className="font-medium">
                         {faNumber(startIndex + index + 1)}
                       </TableCell>
                       <TableCell>
-                        <div className="relative w-12 h-12 rounded-md overflow-hidden bg-gray-100">
-                          {/* <Image
-                            src={product.image || "/placeholder.png"}
-                            alt={product.title}
-                            fill
-                            className="object-cover"
-                          /> */}
+                        <div className="relative size-12 overflow-hidden rounded-md bg-gray-100">
+                          {imageUrl ? (
+                            <Image
+                              src={imageUrl}
+                              alt={product.title}
+                              fill
+                              unoptimized
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="flex size-full items-center justify-center">
+                              <FaTag className="size-5 text-gray-400" />
+                            </span>
+                          )}
                         </div>
                       </TableCell>
                       <TableCell className="font-medium">
@@ -259,7 +281,8 @@ export default function AdminProducts() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>

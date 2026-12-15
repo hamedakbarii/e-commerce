@@ -27,12 +27,18 @@ import { profileService } from "@/services/profileService";
 import { getGuestSessionId } from "@/lib/guestSession";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { getFileUrl } from "@/services/fileStoreService";
+
+type ProductImage =
+  | string
+  | { url?: string | null; fileId?: number | null }
+  | null;
 
 interface GalleryItem {
   id?: number;
-  imageName?: string;
-  image?: string;
-  imageUrl?: string;
+  imageName?: ProductImage;
+  image?: ProductImage;
+  imageUrl?: ProductImage;
   displayPriority?: number;
 }
 
@@ -64,7 +70,7 @@ interface Product {
   title: string;
   code?: string;
   price: number;
-  image?: string;
+  image?: ProductImage;
   shortDescription?: string;
   description?: string;
   viewCount?: number;
@@ -115,7 +121,7 @@ function formatPrice(price: number) {
 }
 
 function getImage(item: GalleryItem) {
-  return item.imageName ?? item.imageUrl ?? item.image ?? "";
+  return getFileUrl(item.imageName ?? item.imageUrl ?? item.image);
 }
 
 function getBrand(product: Product) {
@@ -180,7 +186,9 @@ export default function ProductDetails({ productId }: { productId: number }) {
       .sort((a, b) => (a.displayPriority ?? 0) - (b.displayPriority ?? 0))
       .map(getImage)
       .filter(Boolean);
-    return [...new Set([product.image, ...gallery].filter(Boolean))] as string[];
+    return [
+      ...new Set([getFileUrl(product.image), ...gallery].filter(Boolean)),
+    ];
   }, [product]);
 
   const features = product?.productFeatures ?? product?.features ?? [];
@@ -482,20 +490,28 @@ export default function ProductDetails({ productId }: { productId: number }) {
             </Link>
           </div>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedProducts.map((item) => (
+            {relatedProducts.map((item) => {
+              const imageUrl = getFileUrl(item.image);
+
+              return (
               <Link key={item.id} href={`/products/${item.id}`} className="group overflow-hidden rounded-3xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/5">
                 <div
                   className="flex aspect-square items-center justify-center bg-slate-50 bg-contain bg-center bg-no-repeat"
-                  style={item.image ? { backgroundImage: `url(${item.image})` } : undefined}
+                  style={
+                    imageUrl
+                      ? { backgroundImage: `url("${imageUrl}")` }
+                      : undefined
+                  }
                 >
-                  {!item.image && <ShoppingBag className="size-14 text-slate-200" />}
+                  {!imageUrl && <ShoppingBag className="size-14 text-slate-200" />}
                 </div>
                 <div className="p-5">
                   <h3 className="line-clamp-1 font-bold group-hover:text-rose-600">{item.title}</h3>
                   <p className="mt-4 font-black">{formatPrice(item.price)} <span className="text-xs font-normal text-slate-500">تومان</span></p>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

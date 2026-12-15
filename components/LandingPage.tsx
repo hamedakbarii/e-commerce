@@ -34,7 +34,7 @@ interface Product {
   id: number;
   title: string;
   price: number;
-  image?: string;
+  image?: string | { url?: string | null; fileId?: number | null } | null;
   shortDescription?: string;
   sellCount?: number;
   status?: boolean;
@@ -154,6 +154,8 @@ function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
 }
 
 function ProductCard({ product, index }: { product: Product; index: number }) {
+  const imageUrl = getFileUrl(product.image);
+
   return (
     <Link
       href={`/products/${product.id}`}
@@ -162,12 +164,10 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
       <div
         className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#fff8fa] to-[#f8f8f8] bg-contain bg-center bg-no-repeat"
         style={
-          product.image
-            ? { backgroundImage: `url("${product.image}")` }
-            : undefined
+          imageUrl ? { backgroundImage: `url("${imageUrl}")` } : undefined
         }
       >
-        {!product.image && (
+        {!imageUrl && (
           <ShoppingBag className="size-14 text-rose-200 transition duration-300 group-hover:scale-110 group-hover:text-rose-300" />
         )}
         <Badge className="absolute right-3 top-3 rounded-lg bg-rose-600 px-2.5 text-[10px] text-white">

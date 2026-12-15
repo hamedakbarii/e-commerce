@@ -2,6 +2,9 @@ import z from "zod";
 
 const idSchema = z.number().int().positive("شناسه باید بیشتر از صفر باشد");
 
+// مسیر برگشتی از آپلود می‌تواند مطلق، `/...` یا `uploads/...` باشد.
+const imageUrlSchema = z.string();
+
 const formSchema = z.object({
   title: z
     .string()
@@ -20,11 +23,13 @@ const formSchema = z.object({
     .string()
     .min(20, "توضیحات کامل حداقل ۲۰ کاراکتر باید باشد")
     .max(1000, "توضیحات کامل حداکثر ۱۰۰۰ کاراکتر باید باشد"),
-  image: z.string().url("آدرس تصویر معتبر نیست").or(z.literal("")),
+  image: imageUrlSchema,
+  imageFileId: z.number().int().nullable().optional(),
   productGalleries: z.array(
     z.object({
       displayPriority: z.number().int().min(0, "اولویت نمی‌تواند منفی باشد"),
       imageName: z.string().min(1, "نام یا آدرس تصویر الزامی است"),
+      imageFileId: z.number().int().nullable().optional(),
     }),
   ),
   productFeatures: z.array(
