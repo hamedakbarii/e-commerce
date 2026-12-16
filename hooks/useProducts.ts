@@ -26,3 +26,16 @@ export const useCreateProduct = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["products"] }),
   });
 };
+
+export const useUpdateProduct = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (product: CreateProductPayload & { id: number }) =>
+      productService.updateProduct(product),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-product"] });
+    },
+  });
+};
