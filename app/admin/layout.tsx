@@ -8,7 +8,7 @@ import {
   FaShoppingCart,
   FaUsers,
   FaChartLine,
-  FaCog,
+  FaGlobe,
   FaSignOutAlt,
   FaBars,
   FaTimes,
@@ -16,6 +16,8 @@ import {
   FaTag,
   FaBookmark,
   FaQuestionCircle,
+  FaCrown,
+  FaPalette,
 } from "@/components/Icons";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
@@ -49,12 +51,14 @@ export default function AdminLayout({
     { name: "داشبورد", href: "/admin", icon: FaTachometerAlt },
     { name: "محصولات", href: "/admin/products", icon: FaBox },
     { name: "دسته‌بندی‌ها", href: "/admin/categories", icon: FaTag },
+    { name: "برندها", href: "/admin/brands", icon: FaCrown },
+    { name: "رنگ‌ها", href: "/admin/colors", icon: FaPalette },
     { name: "مقالات", href: "/admin/articles", icon: FaBookmark },
     { name: "سوالات متداول", href: "/admin/faqs", icon: FaQuestionCircle },
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
     { name: "کاربران", href: "/admin/users", icon: FaUsers },
     { name: "بنر", href: "/admin/banner", icon: FaChartLine },
-    { name: "تنظیمات", href: "/admin/settings", icon: FaCog },
+    { name: "فوتر", href: "/admin/footer", icon: FaGlobe },
   ];
 
   const handleLogout = async () => {
