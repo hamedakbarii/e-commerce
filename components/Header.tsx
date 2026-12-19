@@ -36,7 +36,12 @@ import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
 import { useFileStoreBanners } from "@/hooks/useFileStore";
 import { useMegaMenu } from "@/hooks/useMegaMenu";
+import { useGeneralSettings } from "@/hooks/useGeneralSettings";
 import { getFileUrl } from "@/services/fileStoreService";
+import {
+  resolveSiteLogo,
+  resolveSiteTitle,
+} from "@/services/settingsService";
 
 const fallbackMegaMenuGroups = [
   {
@@ -116,6 +121,9 @@ const Header = () => {
   const { data: topBarBanners } = useFileStoreBanners(1);
   const topBarBanner = topBarBanners?.[0];
   const { data: megaMenu } = useMegaMenu();
+  const { data: generalSettings } = useGeneralSettings();
+  const siteTitle = resolveSiteTitle(generalSettings);
+  const siteLogo = resolveSiteLogo(generalSettings);
   const megaMenuGroups = megaMenu?.length
     ? megaMenu.map((group) => ({
         title: group.title,
@@ -193,7 +201,7 @@ const Header = () => {
           )}
         </button>
 
-        <Logo />
+        <Logo title={siteTitle} logoAddress={siteLogo} />
 
         <div className="mx-auto hidden min-w-0 max-w-2xl flex-1 md:block">
           <Searchbar />

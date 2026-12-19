@@ -71,6 +71,29 @@ interface GeneralSettingsResponse {
   data: GeneralSettings | null;
 }
 
+export const DEFAULT_SITE_TITLE = "آشاپ";
+export const DEFAULT_SITE_DESCRIPTION =
+  "خرید آنلاین انواع کالای دیجیتال، مد و پوشاک و محصولات روزمره با ضمانت اصالت و ارسال سریع.";
+
+/** The backend returns literal "string" placeholders until settings are saved. */
+export function cleanSettingText(value?: string | null) {
+  const trimmed = value?.trim() ?? "";
+
+  return trimmed.toLowerCase() === "string" ? "" : trimmed;
+}
+
+export function resolveSiteTitle(settings?: GeneralSettings | null) {
+  return cleanSettingText(settings?.siteTitle) || DEFAULT_SITE_TITLE;
+}
+
+export function resolveSiteDescription(settings?: GeneralSettings | null) {
+  return cleanSettingText(settings?.description) || DEFAULT_SITE_DESCRIPTION;
+}
+
+export function resolveSiteLogo(settings?: GeneralSettings | null) {
+  return cleanSettingText(settings?.logo?.url);
+}
+
 async function getErrorMessage(response: Response) {
   const body = await response.json().catch(() => null);
 
@@ -113,7 +136,7 @@ export const settingsService = {
     return response.json().catch(() => null);
   },
   updateGeneralSettings: async (payload: GeneralSettings) => {
-    const response = await fetch("/api/Settings/General", {
+    const response = await fetch("/api/Settings/Admin/General", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),

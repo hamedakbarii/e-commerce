@@ -23,10 +23,19 @@ import {
 } from "lucide-react";
 import { useProducts } from "@/hooks/useProducts";
 import { useCategories } from "@/hooks/useCategories";
+import { useBrands } from "@/hooks/useBrands";
 import { useGeneralSettings } from "@/hooks/useGeneralSettings";
+import { extractBrands } from "@/services/brandService";
 import { extractCategories } from "@/services/categoryService";
 import { getFileUrl } from "@/services/fileStoreService";
 import { Badge } from "@/components/ui/badge";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import Blogs from "@/components/Blogs";
 import { Slider } from "@/components/Slider";
 
@@ -100,17 +109,6 @@ const fallbackProducts: Product[] = [
   { id: 4, title: "اسپیکر قابل حمل", price: 3250000, sellCount: 61 },
   { id: 5, title: "کیف روزمره مینیمال", price: 1490000, sellCount: 54 },
   { id: 6, title: "شارژر سریع دو پورت", price: 890000, sellCount: 49 },
-];
-
-const brands = [
-  "سامسونگ",
-  "اپل",
-  "شیائومی",
-  "لنوو",
-  "ایسوس",
-  "سونی",
-  "هوآوی",
-  "جی‌بی‌ال",
 ];
 
 function extractProducts(response: unknown): Product[] {
@@ -197,10 +195,65 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   );
 }
 
+type Brand = ReturnType<typeof extractBrands>[number];
+
+function BrandsSlider({ brands }: { brands: Brand[] }) {
+  return (
+    <Carousel
+      opts={{ align: "start", loop: true, direction: "rtl" }}
+      className="relative"
+      aria-label="اسلایدر برندها"
+    >
+      <CarouselContent className="-ml-3">
+        {brands.map((brand) => {
+          const imageUrl = getFileUrl(brand.image);
+          const target = brand.urlName || brand.title;
+
+          return (
+            <CarouselItem
+              key={brand.id}
+              className="basis-1/2 pl-3 sm:basis-1/3 md:basis-1/4 lg:basis-1/6 xl:basis-1/8"
+            >
+              <Link
+                href={`/products?brand=${encodeURIComponent(target)}`}
+                className="group flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-[#fffafb] px-3 py-3 text-center text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+              >
+                {imageUrl ? (
+                  <div className="relative h-10 w-full">
+                    <Image
+                      src={imageUrl}
+                      alt={brand.title}
+                      fill
+                      unoptimized
+                      sizes="120px"
+                      className="object-contain transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                ) : null}
+                <span
+                  className={`line-clamp-1 w-full text-center font-black ${
+                    imageUrl ? "text-xs" : "text-sm"
+                  }`}
+                >
+                  {brand.title}
+                </span>
+              </Link>
+            </CarouselItem>
+          );
+        })}
+      </CarouselContent>
+
+      <CarouselPrevious className="left-auto right-0 hidden size-9 border-rose-100 bg-white text-rose-600 shadow-lg hover:bg-rose-600 hover:text-white sm:flex sm:-right-4 [&>svg]:rotate-180" />
+      <CarouselNext className="right-auto left-0 hidden size-9 border-rose-100 bg-white text-rose-600 shadow-lg hover:bg-rose-600 hover:text-white sm:flex sm:-left-4 [&>svg]:rotate-180" />
+    </Carousel>
+  );
+}
+
 export default function LandingPage() {
   const { data, isLoading } = useProducts();
   const { data: categoriesData, isLoading: categoriesLoading } =
     useCategories();
+  const { data: brandsData, isLoading: brandsLoading } = useBrands();
   const { data: generalSettings } = useGeneralSettings();
 
   const showCategories = generalSettings?.homePageShowCategories ?? true;
@@ -225,6 +278,12 @@ export default function LandingPage() {
         .filter((category) => category.status !== false)
         .slice(0, 10),
     [categoriesData],
+  );
+
+  const brands = useMemo(
+    () =>
+      extractBrands(brandsData).filter((brand) => brand.status !== false),
+    [brandsData],
   );
 
   return (
@@ -331,7 +390,7 @@ export default function LandingPage() {
         </section>
       )}
 
-      {showBrands && (
+      {showBrands && (brandsLoading || brands.length > 0) && (
         <section className="border-y border-rose-100 bg-white py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mb-7 text-center">
@@ -340,16 +399,19 @@ export default function LandingPage() {
               </p>
               <h2 className="mt-2 text-2xl font-black">محبوب‌ترین برندها</h2>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-              {brands.map((brand) => (
-                <Link
-                  href={`/products?brand=${encodeURIComponent(brand)}`}
-                  key={brand}
-                  className="rounded-2xl border border-slate-100 bg-[#fffafb] px-3 py-5 text-center text-sm font-black text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
-                >
-                  {brand}
-                </Link>
-              ))}
+            <div className="mt-7">
+              {brandsLoading ? (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                  {Array.from({ length: 8 }).map((_, index) => (
+                    <div
+                      key={index}
+                      className="h-24 animate-pulse rounded-2xl bg-rose-50"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <BrandsSlider brands={brands} />
+              )}
             </div>
           </div>
         </section>

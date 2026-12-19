@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import CartSync from "@/components/CartSync";
 import GlobalAuthModal from "@/components/GlobalAuthModal";
+import SiteSettingsSync from "@/components/SiteSettingsSync";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -25,6 +26,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <CartSync />
+      <SiteSettingsSync />
       {children}
       <GlobalAuthModal />
       <Toaster />

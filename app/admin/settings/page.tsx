@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { toast } from "@/lib/toast";
-import { FaSave, FaUndo } from "@/components/Icons";
+import { FaSave, FaUndo, FaUpload } from "@/components/Icons";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -21,6 +22,8 @@ import {
   useUpdateGeneralSettings,
 } from "@/hooks/useGeneralSettings";
 import type { GeneralSettings } from "@/services/settingsService";
+import { cleanSettingText } from "@/services/settingsService";
+import { fileStore, getFileUrl } from "@/services/fileStoreService";
 
 const emptyGeneralForm: GeneralSettings = {
   logo: null,
@@ -33,18 +36,38 @@ const emptyGeneralForm: GeneralSettings = {
   homePageShowCategories: true,
 };
 
+function extractUploadedFile(result: unknown) {
+  const root = (result ?? {}) as Record<string, unknown>;
+  const data = (root.data ?? root) as Record<string, unknown>;
+  const file = (data.file ?? data) as Record<string, unknown>;
+  const rawUrl = file.url ?? file.filePath ?? file.path;
+  const rawId = file.fileId ?? file.id;
+
+  return {
+    url: typeof rawUrl === "string" ? rawUrl : "",
+    fileId:
+      rawId !== null && rawId !== undefined && Number.isFinite(Number(rawId))
+        ? Number(rawId)
+        : 0,
+  };
+}
+
 function toGeneralForm(data?: GeneralSettings | null): GeneralSettings {
   if (!data) return emptyGeneralForm;
 
+  const logoUrl = cleanSettingText(data.logo?.url);
+  const logoFileId = data.logo?.fileId ?? 0;
+
   return {
-    logo: data.logo
-      ? {
-          url: data.logo.url ?? "",
-          fileId: data.logo.fileId ?? 0,
-        }
-      : null,
-    siteTitle: data.siteTitle ?? "",
-    description: data.description ?? "",
+    logo:
+      logoUrl || logoFileId > 0
+        ? {
+            url: logoUrl,
+            fileId: logoFileId,
+          }
+        : null,
+    siteTitle: cleanSettingText(data.siteTitle),
+    description: cleanSettingText(data.description),
     homePageShowLatestProducts: data.homePageShowLatestProducts ?? true,
     homePageShowArticles: data.homePageShowArticles ?? true,
     homePageShowBrands: data.homePageShowBrands ?? true,
@@ -97,6 +120,7 @@ export default function AdminSettingsPage() {
   const { data, isLoading } = useGeneralSettings();
   const updateGeneralSettings = useUpdateGeneralSettings();
   const [form, setForm] = useState<GeneralSettings>(emptyGeneralForm);
+  const [uploading, setUploading] = useState(false);
   const [syncedData, setSyncedData] = useState(data);
 
   if (data !== syncedData) {
@@ -109,6 +133,27 @@ export default function AdminSettingsPage() {
     value: GeneralSettings[K],
   ) => {
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleUploadLogo = async (file?: File) => {
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const result: unknown = await fileStore.upload({ file, category: 0 });
+      const uploaded = extractUploadedFile(result);
+
+      if (!uploaded.url) {
+        throw new Error("آدرس فایل در پاسخ پیدا نشد");
+      }
+
+      setField("logo", { url: uploaded.url, fileId: uploaded.fileId });
+      toast.success("لوگوی سایت آپلود شد");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "خطا در آپلود لوگو");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSave = async () => {
@@ -184,18 +229,54 @@ export default function AdminSettingsPage() {
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="site-logo">آدرس لوگو</Label>
-                          <Input
-                            id="site-logo"
-                            dir="ltr"
-                            value={form.logo?.url ?? ""}
-                            onChange={(event) =>
-                              setField("logo", {
-                                url: event.target.value,
-                                fileId: form.logo?.fileId ?? 0,
-                              })
-                            }
-                            placeholder="https://..."
-                          />
+                          <div className="flex items-start gap-3">
+                            <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border bg-gray-50">
+                              {form.logo?.url ? (
+                                <Image
+                                  src={getFileUrl(form.logo.url)}
+                                  alt="پیش‌نمایش لوگوی سایت"
+                                  fill
+                                  unoptimized
+                                  sizes="56px"
+                                  className="object-contain p-1"
+                                />
+                              ) : (
+                                <span className="flex size-full items-center justify-center text-[10px] text-gray-400">
+                                  بدون لوگو
+                                </span>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-2">
+                              <Input
+                                id="site-logo"
+                                dir="ltr"
+                                value={form.logo?.url ?? ""}
+                                onChange={(event) =>
+                                  setField("logo", {
+                                    url: event.target.value,
+                                    fileId: form.logo?.fileId ?? 0,
+                                  })
+                                }
+                                placeholder="https://..."
+                              />
+                              <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                                <FaUpload className="h-4 w-4" />
+                                {uploading ? "در حال آپلود..." : "آپلود لوگو"}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  disabled={uploading}
+                                  onChange={(event) => {
+                                    void handleUploadLogo(
+                                      event.target.files?.[0],
+                                    );
+                                    event.target.value = "";
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
                         </div>
                         <div className="space-y-2">
                           <Label htmlFor="site-logo-file">شناسه فایل لوگو</Label>
