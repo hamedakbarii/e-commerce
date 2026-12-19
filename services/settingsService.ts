@@ -112,6 +112,23 @@ export const settingsService = {
 
     return response.json().catch(() => null);
   },
+  updateGeneralSettings: async (payload: GeneralSettings) => {
+    const response = await fetch("/api/Settings/General", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(
+        body?.error || body?.message || "خطا در ذخیره تنظیمات عمومی",
+      );
+    }
+
+    return response.json().catch(() => null);
+  },
+
   getGeneralSettings: async (): Promise<GeneralSettings | null> => {
     const response = await fetch("/api/Settings/General");
 

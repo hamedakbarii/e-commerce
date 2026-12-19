@@ -58,7 +58,7 @@ export default function AdminLayout({
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
     { name: "کاربران", href: "/admin/users", icon: FaUsers },
     { name: "بنر", href: "/admin/banner", icon: FaChartLine },
-    { name: "فوتر", href: "/admin/footer", icon: FaGlobe },
+    { name: "تنظیمات", href: "/admin/settings", icon: FaGlobe },
   ];
 
   const handleLogout = async () => {
