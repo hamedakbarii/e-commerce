@@ -1,27 +1,32 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { Send } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Loader2, Send } from "lucide-react";
+
+import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useSubmitContact } from "@/hooks/useContacts";
+import {
+  contactSubjectLabel,
+  type ContactPayload,
+} from "@/services/contactService";
 
-interface ContactFields {
-  name: string;
-  contact: string;
-  subject: string;
-  message: string;
-}
+type ContactFields = Omit<ContactPayload, "subject"> & { subject: string };
 
 const initialFields: ContactFields = {
-  name: "",
-  contact: "",
+  fullName: "",
+  phoneNumber: "",
   subject: "",
   message: "",
 };
 
+const subjectOptions = [1, 2, 3, 4, 5];
+
 export default function ContactForm() {
+  const submitContact = useSubmitContact();
   const [fields, setFields] = useState(initialFields);
   const [errors, setErrors] = useState<Partial<ContactFields>>({});
 
@@ -30,28 +35,42 @@ export default function ContactForm() {
     setErrors((current) => ({ ...current, [field]: "" }));
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const nextErrors: Partial<ContactFields> = {};
 
-    if (fields.name.trim().length < 2) nextErrors.name = "نام خود را وارد کنید";
-    if (fields.contact.trim().length < 5)
-      nextErrors.contact = "ایمیل یا شماره تماس معتبر وارد کنید";
-    if (!fields.subject.trim()) nextErrors.subject = "موضوع پیام را انتخاب کنید";
-    if (fields.message.trim().length < 10)
+    if (fields.fullName.trim().length < 2) {
+      nextErrors.fullName = "نام خود را وارد کنید";
+    }
+    if (fields.phoneNumber.trim().length < 5) {
+      nextErrors.phoneNumber = "شماره تماس معتبر وارد کنید";
+    }
+    if (!fields.subject) {
+      nextErrors.subject = "موضوع پیام را انتخاب کنید";
+    }
+    if (fields.message.trim().length < 10) {
       nextErrors.message = "متن پیام باید حداقل ۱۰ کاراکتر باشد";
+    }
 
     if (Object.keys(nextErrors).length) {
       setErrors(nextErrors);
       return;
     }
 
-    const subject = encodeURIComponent(`[${fields.subject}] پیام از ${fields.name}`);
-    const body = encodeURIComponent(
-      `نام: ${fields.name}\nراه ارتباطی: ${fields.contact}\n\n${fields.message}`,
-    );
+    try {
+      await submitContact.mutateAsync({
+        fullName: fields.fullName.trim(),
+        phoneNumber: fields.phoneNumber.trim(),
+        message: fields.message.trim(),
+        subject: Number(fields.subject),
+      });
 
-    window.location.href = `mailto:support@ashop.ir?subject=${subject}&body=${body}`;
+      toast.success("پیام شما با موفقیت ارسال شد");
+      setFields(initialFields);
+      setErrors({});
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "خطا در ارسال پیام");
+    }
   };
 
   return (
@@ -60,30 +79,30 @@ export default function ContactForm() {
         <Label htmlFor="contact-name">نام و نام خانوادگی</Label>
         <Input
           id="contact-name"
-          value={fields.name}
-          onChange={(event) => updateField("name", event.target.value)}
+          value={fields.fullName}
+          onChange={(event) => updateField("fullName", event.target.value)}
           placeholder="مثلاً علی رضایی"
           autoComplete="name"
-          aria-invalid={Boolean(errors.name)}
+          aria-invalid={Boolean(errors.fullName)}
           className="h-11 rounded-xl border-rose-100 bg-[#fffafb] focus-visible:border-rose-400 focus-visible:ring-rose-100"
         />
-        {errors.name && <p className="text-xs text-red-600">{errors.name}</p>}
+        {errors.fullName && <p className="text-xs text-red-600">{errors.fullName}</p>}
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="contact-value">ایمیل یا شماره تماس</Label>
+        <Label htmlFor="contact-phone">شماره تماس</Label>
         <Input
-          id="contact-value"
+          id="contact-phone"
           dir="ltr"
-          value={fields.contact}
-          onChange={(event) => updateField("contact", event.target.value)}
-          placeholder="0912... یا name@example.com"
-          autoComplete="email"
-          aria-invalid={Boolean(errors.contact)}
+          value={fields.phoneNumber}
+          onChange={(event) => updateField("phoneNumber", event.target.value)}
+          placeholder="0912..."
+          autoComplete="tel"
+          aria-invalid={Boolean(errors.phoneNumber)}
           className="h-11 rounded-xl border-rose-100 bg-[#fffafb] focus-visible:border-rose-400 focus-visible:ring-rose-100"
         />
-        {errors.contact && (
-          <p className="text-xs text-red-600">{errors.contact}</p>
+        {errors.phoneNumber && (
+          <p className="text-xs text-red-600">{errors.phoneNumber}</p>
         )}
       </div>
 
@@ -97,11 +116,11 @@ export default function ContactForm() {
           aria-invalid={Boolean(errors.subject)}
         >
           <option value="">انتخاب موضوع</option>
-          <option value="راهنمایی پیش از خرید">راهنمایی پیش از خرید</option>
-          <option value="پیگیری سفارش">پیگیری سفارش</option>
-          <option value="بازگشت کالا">بازگشت کالا</option>
-          <option value="همکاری با آشاپ">همکاری با آشاپ</option>
-          <option value="سایر موارد">سایر موارد</option>
+          {subjectOptions.map((subject) => (
+            <option key={subject} value={subject}>
+              {contactSubjectLabel(subject)}
+            </option>
+          ))}
         </select>
         {errors.subject && (
           <p className="text-xs text-red-600">{errors.subject}</p>
@@ -122,15 +141,29 @@ export default function ContactForm() {
           {errors.message ? (
             <p className="text-xs text-red-600">{errors.message}</p>
           ) : (
-            <p className="text-xs text-slate-400">اطلاعات حساس یا رمز عبور خود را ارسال نکنید.</p>
+            <p className="text-xs text-slate-400">
+              اطلاعات حساس یا رمز عبور خود را ارسال نکنید.
+            </p>
           )}
-          <span className="text-xs text-slate-400">{fields.message.length} کاراکتر</span>
+          <span className="text-xs text-slate-400">
+            {fields.message.length} کاراکتر
+          </span>
         </div>
       </div>
 
       <div className="sm:col-span-2">
-        <Button type="submit" size="lg" className="h-12 w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto sm:px-8">
-          ارسال از طریق ایمیل <Send />
+        <Button
+          type="submit"
+          size="lg"
+          disabled={submitContact.isPending}
+          className="h-12 w-full bg-rose-600 text-white hover:bg-rose-700 sm:w-auto sm:px-8"
+        >
+          {submitContact.isPending ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Send className="size-4" />
+          )}
+          {submitContact.isPending ? "در حال ارسال..." : "ارسال پیام"}
         </Button>
       </div>
     </form>

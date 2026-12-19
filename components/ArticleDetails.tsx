@@ -59,6 +59,7 @@ export default function ArticleDetails({ slug }: { slug: string }) {
   const content = article.content ?? "";
   const isHtml = /<\/?[a-z][\s\S]*>/i.test(content);
   const imageUrl = getArticleImageUrl(article.image);
+  const isRemoteImage = /^https?:\/\//i.test(imageUrl);
   const publishedAt = formatArticleDate(article.publishedAt ?? article.createdAt);
 
   return (
@@ -101,6 +102,8 @@ export default function ArticleDetails({ slug }: { slug: string }) {
             alt={article.title}
             fill
             priority
+            unoptimized={isRemoteImage}
+            referrerPolicy={isRemoteImage ? "no-referrer" : undefined}
             sizes="(max-width: 1024px) 100vw, 896px"
             className="object-cover"
           />

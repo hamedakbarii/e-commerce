@@ -122,7 +122,7 @@ export default function ContactUsPage() {
             <span className="text-sm font-bold text-rose-600">ارسال پیام</span>
             <h2 className="mt-2 text-2xl font-black sm:text-3xl">چطور می‌توانیم کمک کنیم؟</h2>
             <p className="mt-3 text-sm leading-7 text-slate-500">
-              فرم را تکمیل کنید تا پیام آماده‌شده از طریق ایمیل شما برای تیم پشتیبانی ارسال شود.
+              فرم را تکمیل کنید تا پیامتان مستقیم برای تیم پشتیبانی ارسال و ثبت شود.
             </p>
           </div>
           <ContactForm />

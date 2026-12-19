@@ -53,6 +53,7 @@ export default function Blogs() {
               const Icon = style.icon;
               const categoryName = article.categories?.[0]?.title;
               const imageUrl = getArticleImageUrl(article.image);
+              const isRemoteImage = /^https?:\/\//i.test(imageUrl);
               const publishedAt = formatArticleDate(
                 article.publishedAt ?? article.createdAt,
               );
@@ -68,6 +69,10 @@ export default function Blogs() {
                         src={imageUrl}
                         alt={article.title}
                         fill
+                        unoptimized={isRemoteImage}
+                        referrerPolicy={
+                          isRemoteImage ? "no-referrer" : undefined
+                        }
                         sizes="(max-width: 768px) 100vw, 33vw"
                         className="object-cover transition duration-300 group-hover:scale-105"
                       />
