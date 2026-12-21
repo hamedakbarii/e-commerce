@@ -143,9 +143,9 @@ function SectionTitle({
 }) {
   if (center) {
     return (
-      <div className="mb-8 flex items-center gap-4">
+      <div className="mb-8 flex items-center gap-10">
         <span className="h-px flex-1 bg-rose-100" />
-        <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-2xl">
+        <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-3xl">
           <span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
             {title}
           </span>
@@ -313,8 +313,7 @@ export default function LandingPage() {
   );
 
   const brands = useMemo(
-    () =>
-      extractBrands(brandsData).filter((brand) => brand.status !== false),
+    () => extractBrands(brandsData).filter((brand) => brand.status !== false),
     [brandsData],
   );
 
@@ -329,9 +328,11 @@ export default function LandingPage() {
         >
           <div className="mb-8 flex items-center gap-4">
             <span className="h-px flex-1 bg-rose-100" />
-            <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-2xl"><span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
-              دسته‌بندی‌های محبوب
-            </span></h2>
+            <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-3xl">
+              <span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
+                دسته‌بندی‌های محبوب
+              </span>
+            </h2>
             <span className="h-px flex-1 bg-rose-100" />
           </div>
           <div className="flex justify-between overflow-x-auto pb-3">
@@ -408,10 +409,7 @@ export default function LandingPage() {
                         key={product.id}
                         className="basis-1/2 pl-3 md:basis-1/3 lg:basis-1/4"
                       >
-                        <ProductCard
-                          product={product}
-                          index={index}
-                        />
+                        <ProductCard product={product} index={index} />
                       </CarouselItem>
                     ))}
               </CarouselContent>
@@ -442,24 +440,30 @@ export default function LandingPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="rounded-3xl bg-linear-to-br from-rose-100 via-rose-50 to-rose-100 p-5 shadow-sm sm:p-8">
               <div className="mb-7 flex items-center justify-center gap-3">
-              <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white"><Star className="size-4 fill-current" /></span>
-              <h2 className="text-xl font-black text-rose-700 md:text-2xl">محبوب‌ترین برندها</h2>
-              <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white"><Star className="size-4 fill-current" /></span>
-            </div>
-            <div className="mt-7">
-              {brandsLoading ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
-                  {Array.from({ length: 8 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="h-24 animate-pulse rounded-2xl bg-rose-50"
-                    />
-                  ))}
-                </div>
-              ) : (
-                <BrandsSlider brands={brands} />
-              )}
-            </div>
+                <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white">
+                  <Star className="size-4 fill-current" />
+                </span>
+                <h2 className="text-xl font-black text-rose-700 md:text-2xl">
+                  محبوب‌ترین برندها
+                </h2>
+                <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white">
+                  <Star className="size-4 fill-current" />
+                </span>
+              </div>
+              <div className="mt-7">
+                {brandsLoading ? (
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+                    {Array.from({ length: 8 }).map((_, index) => (
+                      <div
+                        key={index}
+                        className="h-24 animate-pulse rounded-2xl bg-rose-50"
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <BrandsSlider brands={brands} />
+                )}
+              </div>
             </div>
           </div>
         </section>
