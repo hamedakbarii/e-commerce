@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowLeft,
   Check,
@@ -413,34 +414,41 @@ export default function ProductsCatalog({
                   return (
                   <article
                     key={product.id}
-                    className={`group overflow-hidden rounded-3xl border border-slate-200 bg-white transition duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/8 ${view === "list" ? "sm:flex sm:min-h-56" : ""}`}
+                    className={`group overflow-hidden border border-rose-100/70 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-rose-300 hover:shadow-[0_18px_40px_-18px_rgba(237,23,68,0.45)] ${view === "list" ? "sm:flex sm:min-h-56" : ""}`}
                   >
                     <Link
                       href={`/products/${product.id}`}
-                      className={`relative flex items-center justify-center bg-linear-to-br from-slate-50 to-slate-100 bg-contain bg-center bg-no-repeat ${view === "list" ? "aspect-square sm:w-60 sm:shrink-0" : "aspect-square"}`}
-                      style={
-                        imageUrl
-                          ? { backgroundImage: `url("${imageUrl}")` }
-                          : undefined
-                      }
+                      className={`relative flex items-center justify-center bg-[#fff7f9] ${view === "list" ? "aspect-square sm:w-60 sm:shrink-0" : "aspect-square"}`}
                       aria-label={`مشاهده ${product.title}`}
                     >
-                      {!imageUrl && <ShoppingBag className="size-16 text-slate-300 transition group-hover:scale-110" />}
+                      {imageUrl ? (
+                        <Image
+                          src={imageUrl}
+                          alt={product.title}
+                          fill
+                          unoptimized
+                          sizes="(max-width: 768px) 100vw, 20vw"
+                          className="object-contain p-6 transition-transform duration-500 group-hover:scale-110"
+                        />
+                      ) : (
+                        <ShoppingBag className="size-16 text-slate-300 transition group-hover:scale-110" />
+                      )}
                       <Badge className={`absolute right-4 top-4 ${product.status === false ? "bg-slate-200 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}>
                         {product.status === false ? "ناموجود" : "موجود"}
                       </Badge>
+                    <span className="absolute inset-x-0 bottom-0 translate-y-full bg-rose-600/95 py-2 text-center text-xs font-bold text-white transition-transform duration-300 group-hover:translate-y-0">مشاهده محصول</span>
                     </Link>
-                    <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-1 flex-col p-4">
                       <div className="text-xs text-slate-400">{getCategoryNames(product)[0] ?? product.code ?? "محصول آشاپ"}</div>
                       <Link href={`/products/${product.id}`}>
-                        <h2 className="mt-2 line-clamp-2 min-h-12 font-extrabold leading-7 transition group-hover:text-rose-600">{product.title}</h2>
+                        <h2 className="mt-2 line-clamp-2 min-h-12 text-sm font-medium leading-6 text-slate-800 transition group-hover:text-rose-600">{product.title}</h2>
                       </Link>
-                      <p className={`mt-2 text-xs leading-6 text-slate-500 ${view === "grid" ? "line-clamp-1" : "line-clamp-2"}`}>
+                      <p className={`mt-2 text-xs leading-5 text-rose-500 ${view === "grid" ? "line-clamp-1" : "line-clamp-2"}`}>
                         {product.shortDescription || "محصولی باکیفیت برای یک خرید مطمئن"}
                       </p>
                       <div className="mt-auto flex items-end justify-between gap-4 pt-5">
                         <div>
-                          <strong className="text-lg">{formatPrice(product.price)}</strong>
+                          <strong className="text-base font-black text-slate-900">{formatPrice(product.price)}</strong>
                           <span className="mr-1 text-xs text-slate-500">تومان</span>
                         </div>
                         <Button

@@ -77,7 +77,6 @@ const navLinks = [
   { label: "خانه", href: "/", icon: Home },
   { label: "پیشنهادهای ویژه", href: "/products?sort=popular", icon: Zap },
   { label: "پرفروش‌ترین‌ها", href: "/products?sort=best-selling", icon: Heart },
-  { label: "پکیج‌ها", href: "/products?type=package", icon: Package },
   { label: "مقالات", href: "/articles" },
   { label: "درباره ما", href: "/about-us" },
   { label: "تماس با ما", href: "/contact-us" },

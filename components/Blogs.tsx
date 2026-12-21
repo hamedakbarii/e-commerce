@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, CalendarDays, Lightbulb, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  CalendarDays,
+  Lightbulb,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import ShowAllLink from "@/components/ShowAllLink";
 import { useArticles } from "@/hooks/useArticles";
 import { getArticleImageUrl } from "@/services/articleService";
 
@@ -30,17 +37,26 @@ export default function Blogs() {
   const { data, isLoading } = useArticles({ PageSize: 3 });
   const articles = (data?.list ?? [])
     .filter((article) => article.isPublish)
-    .slice(0, 3);
+    .slice(0, 4);
 
   if (!isLoading && articles.length === 0) return null;
 
   return (
-    <section className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 sm:px-6 lg:px-8" dir="rtl">
-      <div className="mb-8">
-        <span className="text-sm font-bold text-rose-600">مجله خرید</span>
-        <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">برای یک انتخاب بهتر بخوانید</h2>
+    <section
+      className="mx-auto w-full max-w-7xl px-4 pb-24 pt-4 sm:px-6 lg:px-8"
+      dir="rtl"
+    >
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span className="text-sm font-bold text-rose-600">مجله خبری</span>
+          <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">
+            برای یک انتخاب بهتر بخوانید
+          </h2>
+        </div>
+
+        <ShowAllLink href="/articles" />
       </div>
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid gap-5 md:grid-cols-4">
         {isLoading
           ? Array.from({ length: 3 }).map((_, index) => (
               <div
@@ -78,7 +94,9 @@ export default function Blogs() {
                       />
                     </div>
                   ) : (
-                    <div className={`flex size-12 items-center justify-center rounded-2xl ${style.color}`}>
+                    <div
+                      className={`flex size-12 items-center justify-center rounded-2xl ${style.color}`}
+                    >
                       <Icon className="size-6" />
                     </div>
                   )}
@@ -102,7 +120,8 @@ export default function Blogs() {
                     href={`/articles/${encodeURIComponent(article.slug)}`}
                     className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-bold text-rose-600"
                   >
-                    مطالعه مطلب <ArrowLeft className="size-4 transition group-hover:-translate-x-1" />
+                    مطالعه مطلب{" "}
+                    <ArrowLeft className="size-4 transition group-hover:-translate-x-1" />
                   </Link>
                 </article>
               );

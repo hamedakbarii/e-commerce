@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   BadgeCheck,
-  ChevronLeft,
   Gift,
   Headphones,
   Heart,
@@ -16,6 +15,7 @@ import {
   ShoppingBag,
   Smartphone,
   Sparkles,
+  Star,
   Tag,
   Watch,
   Zap,
@@ -37,6 +37,7 @@ import {
   CarouselPrevious,
 } from "@/components/ui/carousel";
 import Blogs from "@/components/Blogs";
+import ShowAllLink from "@/components/ShowAllLink";
 import { Slider } from "@/components/Slider";
 
 interface Product {
@@ -129,24 +130,45 @@ function formatPrice(price: number) {
   return new Intl.NumberFormat("fa-IR").format(price);
 }
 
-function SectionTitle({ eyebrow, title }: { eyebrow: string; title: string }) {
+function SectionTitle({
+  eyebrow,
+  title,
+  center = false,
+  showAll = true,
+}: {
+  eyebrow: string;
+  title: string;
+  center?: boolean;
+  showAll?: boolean;
+}) {
+  if (center) {
+    return (
+      <div className="mb-8 flex items-center gap-4">
+        <span className="h-px flex-1 bg-rose-100" />
+        <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-2xl">
+          <span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
+            {title}
+          </span>
+        </h2>
+        <span className="h-px flex-1 bg-rose-100" />
+      </div>
+    );
+  }
+
   return (
     <div className="mb-7 flex items-center justify-between gap-4">
       <div className="flex items-center gap-3">
         <span className="h-8 w-1.5 rounded-full bg-rose-600" />
         <div>
           <p className="text-xs font-bold text-rose-600">{eyebrow}</p>
-          <h2 className="mt-1 text-xl font-black text-slate-900 sm:text-2xl">
-            {title}
+          <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-2xl font-black text-rose-700 shadow-xs md:text-3xl">
+            <span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
+              {title}
+            </span>
           </h2>
         </div>
       </div>
-      <Link
-        href="/products"
-        className="flex items-center gap-1 text-xs font-bold text-slate-500 transition hover:text-rose-600"
-      >
-        مشاهده همه <ChevronLeft className="size-4" />
-      </Link>
+      {showAll ? <ShowAllLink href="/products" /> : null}
     </div>
   );
 }
@@ -157,34 +179,44 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   return (
     <Link
       href={`/products/${product.id}`}
-      className="group min-w-0 overflow-hidden rounded-2xl border border-rose-100 bg-white transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-xl hover:shadow-rose-950/5"
+      className="group flex min-w-0 gap-3 overflow-hidden border border-rose-100/70 bg-white p-3 transition-all duration-300 hover:-translate-y-1 hover:border-rose-300 hover:shadow-[0_18px_40px_-18px_rgba(237,23,68,0.45)] md:block md:p-0"
     >
-      <div
-        className="relative flex aspect-square items-center justify-center bg-linear-to-br from-[#fff8fa] to-[#f8f8f8] bg-contain bg-center bg-no-repeat"
-        style={
-          imageUrl ? { backgroundImage: `url("${imageUrl}")` } : undefined
-        }
-      >
-        {!imageUrl && (
-          <ShoppingBag className="size-14 text-rose-200 transition duration-300 group-hover:scale-110 group-hover:text-rose-300" />
+      <div className="relative size-36 shrink-0 overflow-hidden bg-[#fff7f9] md:aspect-square md:size-auto">
+        {imageUrl ? (
+          <Image
+            src={imageUrl}
+            alt={product.title}
+            fill
+            unoptimized
+            sizes="(max-width: 768px) 144px, 20vw"
+            className="object-contain p-6 transition-transform duration-500 group-hover:scale-110"
+          />
+        ) : (
+          <span className="flex size-full items-center justify-center">
+            <ShoppingBag className="size-10 text-rose-200" />
+          </span>
         )}
-        <Badge className="absolute right-3 top-3 rounded-lg bg-rose-600 px-2.5 text-[10px] text-white">
+        <Badge className="absolute right-2 top-2 rounded-md bg-rose-600 px-2 text-[10px] text-white md:right-3 md:top-3">
           ٪{10 + (index % 4) * 5}
         </Badge>
-        <span className="absolute bottom-3 left-3 flex size-8 items-center justify-center rounded-full bg-white text-slate-400 opacity-0 shadow-md transition group-hover:opacity-100">
-          <ChevronLeft className="size-4" />
+        <span className="absolute inset-x-0 bottom-0 translate-y-full bg-rose-600/95 py-2 text-center text-xs font-bold text-white transition-transform duration-300 group-hover:translate-y-0">
+          مشاهده محصول
         </span>
       </div>
-      <div className="p-4">
-        <h3 className="line-clamp-2 min-h-12 text-sm font-bold leading-6 text-slate-800">
+
+      <div className="flex min-w-0 flex-1 flex-col md:p-4 md:pt-0">
+        <h3 className="line-clamp-2 text-xs font-medium leading-5 text-slate-800 md:min-h-12 md:text-sm">
           {product.title}
         </h3>
-        <div className="mt-4 flex items-end justify-between border-t border-slate-100 pt-3">
+        <p className="mt-1 line-clamp-1 text-[11px] text-rose-500 md:mt-2">
+          {product.shortDescription || "محصولی باکیفیت از آشاپ"}
+        </p>
+        <div className="mt-auto flex items-end justify-between pt-3 md:border-t md:border-slate-100">
           <span className="text-[10px] text-slate-400">
             {product.sellCount ?? 0} فروش
           </span>
           <div className="text-left">
-            <strong className="text-base text-slate-900">
+            <strong className="text-base font-black text-slate-900">
               {formatPrice(product.price)}
             </strong>
             <span className="mr-1 text-[10px] text-slate-500">تومان</span>
@@ -216,7 +248,7 @@ function BrandsSlider({ brands }: { brands: Brand[] }) {
             >
               <Link
                 href={`/products?brand=${encodeURIComponent(target)}`}
-                className="group flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-slate-100 bg-[#fffafb] px-3 py-3 text-center text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
+                className="group flex h-28 flex-col items-center justify-center gap-2 rounded-2xl border border-white bg-white px-3 py-3 text-center text-slate-600 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-rose-200 hover:shadow-lg"
               >
                 {imageUrl ? (
                   <div className="relative h-10 w-full">
@@ -231,7 +263,7 @@ function BrandsSlider({ brands }: { brands: Brand[] }) {
                   </div>
                 ) : null}
                 <span
-                  className={`line-clamp-1 w-full text-center font-black ${
+                  className={`line-clamp-1 w-full text-center font-bold text-rose-600 ${
                     imageUrl ? "text-xs" : "text-sm"
                   }`}
                 >
@@ -297,9 +329,9 @@ export default function LandingPage() {
         >
           <div className="mb-8 flex items-center gap-4">
             <span className="h-px flex-1 bg-rose-100" />
-            <h2 className="rounded-2xl border border-rose-100 bg-white px-6 py-2 text-2xl font-black text-rose-600 shadow-sm">
+            <h2 className="shrink-0 rounded-2xl border border-rose-100 bg-rose-50/80 px-6 py-2 text-xl font-black text-rose-700 shadow-xs md:text-2xl"><span className="bg-linear-to-r from-rose-600 via-rose-500 to-rose-700 bg-clip-text text-transparent">
               دسته‌بندی‌های محبوب
-            </h2>
+            </span></h2>
             <span className="h-px flex-1 bg-rose-100" />
           </div>
           <div className="flex justify-between overflow-x-auto pb-3">
@@ -354,23 +386,38 @@ export default function LandingPage() {
             <SectionTitle
               eyebrow="خرید هوشمندانه"
               title="پیشنهادهای اقتصادی آشاپ"
+              center
+              showAll={false}
             />
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {isLoading
-                ? Array.from({ length: 6 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-100"
-                    />
-                  ))
-                : products.map((product, index) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      index={index}
-                    />
-                  ))}
-            </div>
+            <Carousel
+              opts={{ align: "start", direction: "rtl", loop: true }}
+              className="w-full"
+            >
+              <CarouselContent className="-ml-3">
+                {isLoading
+                  ? Array.from({ length: 6 }).map((_, index) => (
+                      <CarouselItem
+                        key={index}
+                        className="basis-1/2 pl-3 md:basis-1/3 lg:basis-1/4"
+                      >
+                        <div className="aspect-[3/4] animate-pulse rounded-2xl bg-slate-100" />
+                      </CarouselItem>
+                    ))
+                  : products.map((product, index) => (
+                      <CarouselItem
+                        key={product.id}
+                        className="basis-1/2 pl-3 md:basis-1/3 lg:basis-1/4"
+                      >
+                        <ProductCard
+                          product={product}
+                          index={index}
+                        />
+                      </CarouselItem>
+                    ))}
+              </CarouselContent>
+              <CarouselPrevious className="left-auto right-0 hidden size-9 border-rose-100 bg-white text-rose-600 shadow-lg hover:bg-rose-600 hover:text-white sm:flex sm:-right-4 [&>svg]:rotate-180" />
+              <CarouselNext className="right-auto left-0 hidden size-9 border-rose-100 bg-white text-rose-600 shadow-lg hover:bg-rose-600 hover:text-white sm:flex sm:-left-4 [&>svg]:rotate-180" />
+            </Carousel>
           </div>
         </section>
       )}
@@ -391,13 +438,13 @@ export default function LandingPage() {
       )}
 
       {showBrands && (brandsLoading || brands.length > 0) && (
-        <section className="border-y border-rose-100 bg-white py-12">
+        <section className="bg-[#fffafb] py-12">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="mb-7 text-center">
-              <p className="text-xs font-bold text-rose-600">
-                انتخاب از میان بهترین‌ها
-              </p>
-              <h2 className="mt-2 text-2xl font-black">محبوب‌ترین برندها</h2>
+            <div className="rounded-3xl bg-linear-to-br from-rose-100 via-rose-50 to-rose-100 p-5 shadow-sm sm:p-8">
+              <div className="mb-7 flex items-center justify-center gap-3">
+              <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white"><Star className="size-4 fill-current" /></span>
+              <h2 className="text-xl font-black text-rose-700 md:text-2xl">محبوب‌ترین برندها</h2>
+              <span className="flex size-7 items-center justify-center rounded-lg bg-rose-600 text-white"><Star className="size-4 fill-current" /></span>
             </div>
             <div className="mt-7">
               {brandsLoading ? (
@@ -412,6 +459,7 @@ export default function LandingPage() {
               ) : (
                 <BrandsSlider brands={brands} />
               )}
+            </div>
             </div>
           </div>
         </section>
