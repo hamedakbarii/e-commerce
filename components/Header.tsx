@@ -162,6 +162,7 @@ const Header = () => {
               alt="بنر تاپ بار"
               fill
               priority
+              unoptimized
               sizes="100vw"
               className="object-cover"
             />

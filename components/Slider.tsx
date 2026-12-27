@@ -83,6 +83,7 @@ export function Slider() {
                   alt="بنر اسلایدر"
                   fill
                   priority={banner.id === slides[0].id}
+                  unoptimized
                   sizes="100vw"
                   className="object-cover"
                 />

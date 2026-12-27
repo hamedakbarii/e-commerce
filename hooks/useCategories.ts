@@ -18,3 +18,19 @@ export const useCreateCategory = () => {
       queryClient.invalidateQueries({ queryKey: ["categories"] }),
   });
 };
+
+export const useUpdateCategory = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: number;
+      payload: CreateCategoryPayload;
+    }) => categoryService.updateCategory(id, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["categories"] }),
+  });
+};

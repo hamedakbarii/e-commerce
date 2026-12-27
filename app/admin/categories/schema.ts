@@ -20,4 +20,19 @@ const categorySchema = z.object({
   icon: z.string().trim(),
 });
 
-export { categorySchema };
+type CategoryPayload = z.output<typeof categorySchema>;
+
+function toCategoryApiPayload(payload: CategoryPayload) {
+  const imageUrl = payload.image || null;
+
+  return {
+    parentId: payload.parentId > 0 ? payload.parentId : null,
+    title: payload.title,
+    image: imageUrl ? { url: imageUrl, fileId: null } : null,
+    urlName: payload.urlName,
+    icon: payload.icon || null,
+  };
+}
+
+export { categorySchema, toCategoryApiPayload };
+export type { CategoryPayload };

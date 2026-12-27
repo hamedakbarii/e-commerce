@@ -113,6 +113,7 @@ function SocialIcon({ social }: { social: FooterSocialNetwork }) {
         alt={social.type || "شبکه اجتماعی"}
         width={16}
         height={16}
+        unoptimized
         className="size-4 rounded-sm object-contain"
       />
     );
@@ -214,6 +215,7 @@ export default function Footer() {
                       alt={document.title || "مستند شرکت"}
                       width={90}
                       height={90}
+                      unoptimized
                       className="h-16 w-auto rounded-lg border border-slate-100 bg-white object-contain p-1"
                     />
                   ) : (

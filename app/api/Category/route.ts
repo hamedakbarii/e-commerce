@@ -1,7 +1,21 @@
-import { NextResponse } from "next/server";
-import { categorySchema } from "@/app/admin/categories/schema";
+import { NextRequest, NextResponse } from "next/server";
+import {
+  categorySchema,
+  toCategoryApiPayload,
+} from "@/app/admin/categories/schema";
 
 const API_URL = process.env.API_URL ?? "http://apiashop.runasp.net/api";
+
+function authHeaders(request: NextRequest): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const token = request.cookies.get("auth_token")?.value;
+
+  if (token?.split(".").length === 3) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
+}
 
 async function readResponse(response: Response) {
   return response.json().catch(() => null);
@@ -29,7 +43,7 @@ export async function GET() {
   }
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const validation = categorySchema.safeParse(await request.json());
 
@@ -45,8 +59,11 @@ export async function POST(request: Request) {
 
     const response = await fetch(`${API_URL}/Category`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(validation.data),
+      headers: {
+        ...authHeaders(request),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(toCategoryApiPayload(validation.data)),
     });
     const data = await readResponse(response);
 

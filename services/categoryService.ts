@@ -48,4 +48,17 @@ export const categoryService = {
 
     return response.json();
   },
+  updateCategory: async (id: number, category: CreateCategoryPayload) => {
+    const response = await fetch(`/api/Category/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...category, id }),
+    });
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    return response.json();
+  },
 };

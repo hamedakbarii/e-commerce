@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { toast } from "@/lib/toast";
-import { FaPlus, FaSearch, FaTag, FaTimes } from "@/components/Icons";
+import { FaEdit, FaPlus, FaSearch, FaTag, FaTimes } from "@/components/Icons";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,7 +21,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useCategories, useCreateCategory } from "@/hooks/useCategories";
+import {
+  useCategories,
+  useCreateCategory,
+  useUpdateCategory,
+} from "@/hooks/useCategories";
 import { extractCategories } from "@/services/categoryService";
 import {
   Pagination,
@@ -33,7 +37,7 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { categorySchema } from "./schema";
-import type { CreateCategoryPayload } from "./types";
+import type { Category, CreateCategoryPayload } from "./types";
 
 const faNumber = new Intl.NumberFormat("fa-IR").format;
 
@@ -45,20 +49,62 @@ const emptyForm: CreateCategoryPayload = {
   icon: "",
 };
 
+function categoryToFormValues(category: Category): CreateCategoryPayload {
+  const rawImage: unknown = category.image;
+  const imageUrl =
+    typeof rawImage === "string"
+      ? rawImage
+      : rawImage && typeof rawImage === "object" && "url" in rawImage
+        ? String((rawImage as { url?: unknown }).url ?? "")
+        : "";
+
+  return {
+    parentId: category.parentId ?? 0,
+    title: category.title ?? "",
+    image: imageUrl,
+    urlName: category.urlName ?? "",
+    icon: category.icon ?? "",
+  };
+}
+
 export default function AdminCategories() {
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CreateCategoryPayload>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { data, isLoading, error, refetch } = useCategories();
   const createCategory = useCreateCategory();
+  const updateCategory = useUpdateCategory();
 
   const categories = useMemo(() => extractCategories(data), [data]);
   const categoryTitles = useMemo(
     () => new Map(categories.map((category) => [category.id, category.title])),
     [categories],
   );
+  const parentOptions = useMemo(() => {
+    if (!editing) return categories;
+
+    const childrenByParent = new Map<number, number[]>();
+    for (const category of categories) {
+      if (!category.parentId) continue;
+      const children = childrenByParent.get(category.parentId) ?? [];
+      children.push(category.id);
+      childrenByParent.set(category.parentId, children);
+    }
+
+    const excluded = new Set<number>();
+    const stack = [editing.id];
+    while (stack.length > 0) {
+      const id = stack.pop()!;
+      if (excluded.has(id)) continue;
+      excluded.add(id);
+      stack.push(...(childrenByParent.get(id) ?? []));
+    }
+
+    return categories.filter((category) => !excluded.has(category.id));
+  }, [categories, editing]);
   const filteredCategories = categories.filter((category) => {
     const query = search.trim().toLowerCase();
     return (
@@ -75,6 +121,23 @@ export default function AdminCategories() {
     startIndex,
     startIndex + itemsPerPage,
   );
+
+  const saving = createCategory.isPending || updateCategory.isPending;
+
+  const resetForm = () => {
+    setForm(emptyForm);
+    setErrors({});
+    setEditing(null);
+    setShowForm(false);
+  };
+
+  const startEdit = (category: Category) => {
+    setEditing(category);
+    setForm(categoryToFormValues(category));
+    setErrors({});
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const setField = <K extends keyof CreateCategoryPayload>(
     field: K,
@@ -98,16 +161,25 @@ export default function AdminCategories() {
     }
 
     try {
-      await createCategory.mutateAsync(validation.data);
-      toast.success("دسته‌بندی با موفقیت ایجاد شد");
-      setForm(emptyForm);
-      setErrors({});
-      setShowForm(false);
+      if (editing) {
+        await updateCategory.mutateAsync({
+          id: editing.id,
+          payload: validation.data,
+        });
+        toast.success("دسته‌بندی با موفقیت ویرایش شد");
+      } else {
+        await createCategory.mutateAsync(validation.data);
+        toast.success("دسته‌بندی با موفقیت ایجاد شد");
+      }
+      setCurrentPage(1);
+      resetForm();
     } catch (mutationError) {
       toast.error(
         mutationError instanceof Error
           ? mutationError.message
-          : "خطا در ایجاد دسته‌بندی",
+          : editing
+            ? "خطا در ویرایش دسته‌بندی"
+            : "خطا در ایجاد دسته‌بندی",
       );
     }
   };
@@ -119,16 +191,29 @@ export default function AdminCategories() {
           <h1 className="text-2xl font-bold">دسته‌بندی‌ها</h1>
           <p className="mt-1 text-gray-500">مدیریت دسته‌بندی‌های فروشگاه</p>
         </div>
-        <Button onClick={() => setShowForm((current) => !current)}>
-          {showForm ? <FaTimes /> : <FaPlus />}
-          {showForm ? "بستن فرم" : "دسته‌بندی جدید"}
+        <Button
+          onClick={() => {
+            if (showForm && !editing) {
+              resetForm();
+            } else {
+              setEditing(null);
+              setForm(emptyForm);
+              setErrors({});
+              setShowForm((current) => !current);
+            }
+          }}
+        >
+          {showForm && !editing ? <FaTimes /> : <FaPlus />}
+          {showForm && !editing ? "بستن فرم" : "دسته‌بندی جدید"}
         </Button>
       </div>
 
       {showForm && (
         <Card>
           <CardHeader>
-            <CardTitle>ایجاد دسته‌بندی جدید</CardTitle>
+            <CardTitle>
+              {editing ? "ویرایش دسته‌بندی" : "ایجاد دسته‌بندی جدید"}
+            </CardTitle>
             <CardDescription>
               اطلاعات دسته‌بندی را وارد کنید. برای دسته‌بندی اصلی، والد را خالی
               بگذارید.
@@ -178,7 +263,7 @@ export default function AdminCategories() {
                   className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <option value={0}>بدون والد (دسته‌بندی اصلی)</option>
-                  {categories.map((category) => (
+                  {parentOptions.map((category) => (
                     <option key={category.id} value={category.id}>
                       {category.title}
                     </option>
@@ -209,19 +294,15 @@ export default function AdminCategories() {
               </div>
 
               <div className="flex justify-end gap-2 md:col-span-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setForm(emptyForm);
-                    setErrors({});
-                    setShowForm(false);
-                  }}
-                >
+                <Button type="button" variant="outline" onClick={resetForm}>
                   انصراف
                 </Button>
-                <Button type="submit" disabled={createCategory.isPending}>
-                  {createCategory.isPending ? "در حال ثبت..." : "ثبت دسته‌بندی"}
+                <Button type="submit" disabled={saving}>
+                  {saving
+                    ? "در حال ذخیره..."
+                    : editing
+                      ? "ذخیره تغییرات"
+                      : "ثبت دسته‌بندی"}
                 </Button>
               </div>
             </form>
@@ -274,13 +355,14 @@ export default function AdminCategories() {
                   <TableHead className="text-right">والد</TableHead>
                   <TableHead className="text-right">نام آدرس</TableHead>
                   <TableHead className="text-right">آیکن</TableHead>
+                  <TableHead className="text-right">عملیات</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredCategories.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="h-32 text-center text-gray-500"
                     >
                       {search
@@ -320,6 +402,16 @@ export default function AdminCategories() {
                       </TableCell>
                       <TableCell dir="ltr" className="text-right text-gray-500">
                         {category.icon || "—"}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => startEdit(category)}
+                        >
+                          <FaEdit />
+                          ویرایش
+                        </Button>
                       </TableCell>
                     </TableRow>
                   ))

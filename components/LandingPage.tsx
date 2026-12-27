@@ -364,6 +364,7 @@ export default function LandingPage() {
                             src={getFileUrl(category.image)}
                             alt={category.title}
                             fill
+                            unoptimized
                             sizes="(max-width: 640px) 96px, 10vw"
                             className="object-cover"
                           />
