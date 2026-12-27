@@ -18,6 +18,7 @@ import {
   FaQuestionCircle,
   FaCrown,
   FaPalette,
+  FaCog,
 } from "@/components/Icons";
 import { accountService } from "@/services/accountService";
 import { useAuthStore } from "@/store/authStore";
@@ -53,6 +54,7 @@ export default function AdminLayout({
     { name: "دسته‌بندی‌ها", href: "/admin/categories", icon: FaTag },
     { name: "برندها", href: "/admin/brands", icon: FaCrown },
     { name: "رنگ‌ها", href: "/admin/colors", icon: FaPalette },
+    { name: "ویژگی‌های محصول", href: "/admin/product-features", icon: FaCog },
     { name: "مقالات", href: "/admin/articles", icon: FaBookmark },
     { name: "سوالات متداول", href: "/admin/faqs", icon: FaQuestionCircle },
     { name: "سفارشات", href: "/admin/orders", icon: FaShoppingCart },
