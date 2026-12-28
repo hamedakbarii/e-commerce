@@ -2,6 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import Image from "next/image";
+import { Dialog } from "radix-ui";
 import { toast } from "@/lib/toast";
 import {
   FaEdit,
@@ -12,13 +13,7 @@ import {
   FaUpload,
 } from "@/components/Icons";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -181,7 +176,6 @@ export default function AdminCategories() {
     setForm(categoryToFormValues(category));
     setErrors({});
     setShowForm(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleUploadImage = async (file?: File) => {
@@ -269,159 +263,16 @@ export default function AdminCategories() {
         </div>
         <Button
           onClick={() => {
-            if (showForm && !editing) {
-              resetForm();
-            } else {
-              setEditing(null);
-              setForm(emptyForm);
-              setErrors({});
-              setShowForm((current) => !current);
-            }
+            setEditing(null);
+            setForm(emptyForm);
+            setErrors({});
+            setShowForm(true);
           }}
         >
-          {showForm && !editing ? <FaTimes /> : <FaPlus />}
-          {showForm && !editing ? "بستن فرم" : "دسته‌بندی جدید"}
+          <FaPlus />
+          دسته‌بندی جدید
         </Button>
       </div>
-
-      {showForm && (
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              {editing ? "ویرایش دسته‌بندی" : "ایجاد دسته‌بندی جدید"}
-            </CardTitle>
-            <CardDescription>
-              اطلاعات دسته‌بندی را وارد کنید. برای دسته‌بندی اصلی، والد را خالی
-              بگذارید.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
-              <div className="space-y-2">
-                <Label htmlFor="category-title">عنوان</Label>
-                <Input
-                  id="category-title"
-                  value={form.title}
-                  onChange={(event) => setField("title", event.target.value)}
-                  placeholder="مثلاً کالای دیجیتال"
-                  aria-invalid={Boolean(errors.title)}
-                />
-                {errors.title && (
-                  <p className="text-xs text-red-600">{errors.title}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category-url">نام آدرس</Label>
-                <Input
-                  id="category-url"
-                  dir="ltr"
-                  value={form.urlName}
-                  onChange={(event) =>
-                    setField("urlName", event.target.value.toLowerCase())
-                  }
-                  placeholder="digital-products"
-                  aria-invalid={Boolean(errors.urlName)}
-                />
-                {errors.urlName && (
-                  <p className="text-xs text-red-600">{errors.urlName}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category-parent">دسته‌بندی والد</Label>
-                <select
-                  id="category-parent"
-                  value={form.parentId}
-                  onChange={(event) =>
-                    setField("parentId", Number(event.target.value))
-                  }
-                  className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                >
-                  <option value={0}>بدون والد (دسته‌بندی اصلی)</option>
-                  {parentOptions.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.title}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="category-icon">آیکن</Label>
-                <Input
-                  id="category-icon"
-                  dir="ltr"
-                  value={form.icon}
-                  onChange={(event) => setField("icon", event.target.value)}
-                  placeholder="مثلاً fa-laptop"
-                />
-              </div>
-
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="category-image">تصویر دسته‌بندی</Label>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-gray-100">
-                    {previewUrl ? (
-                      <Image
-                        src={previewUrl}
-                        alt="پیش‌نمایش تصویر دسته‌بندی"
-                        fill
-                        unoptimized
-                        sizes="80px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <span className="flex size-full items-center justify-center text-xs text-gray-400">
-                        بدون تصویر
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <Input
-                      id="category-image"
-                      dir="ltr"
-                      value={form.image}
-                      onChange={(event) => {
-                        setField("image", event.target.value);
-                        setField("imageFileId", null);
-                      }}
-                      placeholder="https://example.com/category.jpg"
-                    />
-                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
-                      <FaUpload className="h-4 w-4" />
-                      {uploading ? "در حال آپلود..." : "آپلود تصویر"}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        disabled={uploading}
-                        onChange={(event) => {
-                          void handleUploadImage(event.target.files?.[0]);
-                          event.target.value = "";
-                        }}
-                      />
-                    </label>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 md:col-span-2">
-                <Button type="button" variant="outline" onClick={resetForm}>
-                  انصراف
-                </Button>
-                <Button type="submit" disabled={saving || uploading}>
-                  {saving
-                    ? "در حال ذخیره..."
-                    : editing
-                      ? "ذخیره تغییرات"
-                      : "ثبت دسته‌بندی"}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
 
       <Card>
         <CardContent>
@@ -612,6 +463,173 @@ export default function AdminCategories() {
           </Pagination>
         </div>
       )}
+
+      <Dialog.Root
+        open={showForm}
+        onOpenChange={(open) => {
+          if (!open) {
+            if (saving || uploading) return;
+            resetForm();
+          }
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-sm" />
+          <Dialog.Content
+            dir="rtl"
+            className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl outline-none"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <Dialog.Title className="text-xl font-bold text-gray-900">
+                  {editing ? "ویرایش دسته‌بندی" : "ایجاد دسته‌بندی جدید"}
+                </Dialog.Title>
+                <Dialog.Description className="mt-1 text-sm text-gray-500">
+                  اطلاعات دسته‌بندی را وارد کنید. برای دسته‌بندی اصلی، والد را
+                  خالی بگذارید.
+                </Dialog.Description>
+              </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="بستن"
+                  disabled={saving || uploading}
+                  className="flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
+                >
+                  <FaTimes className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+
+            <form
+              onSubmit={handleSubmit}
+              className="mt-5 grid gap-5 md:grid-cols-2"
+            >
+              <div className="space-y-2">
+                <Label htmlFor="category-title">عنوان</Label>
+                <Input
+                  id="category-title"
+                  value={form.title}
+                  onChange={(event) => setField("title", event.target.value)}
+                  placeholder="مثلاً کالای دیجیتال"
+                  aria-invalid={Boolean(errors.title)}
+                />
+                {errors.title && (
+                  <p className="text-xs text-red-600">{errors.title}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="category-url">نام آدرس</Label>
+                <Input
+                  id="category-url"
+                  dir="ltr"
+                  value={form.urlName}
+                  onChange={(event) =>
+                    setField("urlName", event.target.value.toLowerCase())
+                  }
+                  placeholder="digital-products"
+                  aria-invalid={Boolean(errors.urlName)}
+                />
+                {errors.urlName && (
+                  <p className="text-xs text-red-600">{errors.urlName}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="category-parent">دسته‌بندی والد</Label>
+                <select
+                  id="category-parent"
+                  value={form.parentId}
+                  onChange={(event) =>
+                    setField("parentId", Number(event.target.value))
+                  }
+                  className="h-8 w-full rounded-lg border border-input bg-transparent px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value={0}>بدون والد (دسته‌بندی اصلی)</option>
+                  {parentOptions.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="category-icon">آیکن</Label>
+                <Input
+                  id="category-icon"
+                  dir="ltr"
+                  value={form.icon}
+                  onChange={(event) => setField("icon", event.target.value)}
+                  placeholder="مثلاً fa-laptop"
+                />
+              </div>
+
+              <div className="space-y-2 md:col-span-2">
+                <Label htmlFor="category-image">تصویر دسته‌بندی</Label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-gray-100">
+                    {previewUrl ? (
+                      <Image
+                        src={previewUrl}
+                        alt="پیش‌نمایش تصویر دسته‌بندی"
+                        fill
+                        unoptimized
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-full items-center justify-center text-xs text-gray-400">
+                        بدون تصویر
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Input
+                      id="category-image"
+                      dir="ltr"
+                      value={form.image}
+                      onChange={(event) => {
+                        setField("image", event.target.value);
+                        setField("imageFileId", null);
+                      }}
+                      placeholder="https://example.com/category.jpg"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                      <FaUpload className="h-4 w-4" />
+                      {uploading ? "در حال آپلود..." : "آپلود تصویر"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploading}
+                        onChange={(event) => {
+                          void handleUploadImage(event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 md:col-span-2">
+                <Button type="button" variant="outline" onClick={resetForm}>
+                  انصراف
+                </Button>
+                <Button type="submit" disabled={saving || uploading}>
+                  {saving
+                    ? "در حال ذخیره..."
+                    : editing
+                      ? "ذخیره تغییرات"
+                      : "ثبت دسته‌بندی"}
+                </Button>
+              </div>
+            </form>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
