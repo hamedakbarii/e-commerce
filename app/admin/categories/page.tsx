@@ -1,8 +1,16 @@
 "use client";
 
 import { FormEvent, useMemo, useState } from "react";
+import Image from "next/image";
 import { toast } from "@/lib/toast";
-import { FaEdit, FaPlus, FaSearch, FaTag, FaTimes } from "@/components/Icons";
+import {
+  FaEdit,
+  FaPlus,
+  FaSearch,
+  FaTag,
+  FaTimes,
+  FaUpload,
+} from "@/components/Icons";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -27,6 +35,7 @@ import {
   useUpdateCategory,
 } from "@/hooks/useCategories";
 import { extractCategories } from "@/services/categoryService";
+import { fileStore, getFileUrl } from "@/services/fileStoreService";
 import {
   Pagination,
   PaginationContent,
@@ -45,23 +54,58 @@ const emptyForm: CreateCategoryPayload = {
   parentId: 0,
   title: "",
   image: "",
+  imageFileId: null,
   urlName: "",
   icon: "",
 };
 
+function readCategoryImage(image: unknown) {
+  if (typeof image === "string") {
+    return { url: image, fileId: null as number | null };
+  }
+
+  if (image && typeof image === "object") {
+    const reference = image as { url?: unknown; fileId?: unknown };
+
+    return {
+      url: typeof reference.url === "string" ? reference.url : "",
+      fileId:
+        reference.fileId !== null &&
+        reference.fileId !== undefined &&
+        Number.isFinite(Number(reference.fileId)) &&
+        Number(reference.fileId) > 0
+          ? Number(reference.fileId)
+          : null,
+    };
+  }
+
+  return { url: "", fileId: null as number | null };
+}
+
+function extractUploadedFile(result: unknown) {
+  const root = (result ?? {}) as Record<string, unknown>;
+  const data = (root.data ?? root) as Record<string, unknown>;
+  const file = (data.file ?? data) as Record<string, unknown>;
+  const rawUrl = file.url ?? file.filePath ?? file.path;
+  const rawId = file.fileId ?? file.id;
+
+  return {
+    url: typeof rawUrl === "string" ? rawUrl : "",
+    fileId:
+      rawId !== null && rawId !== undefined && Number.isFinite(Number(rawId))
+        ? Number(rawId)
+        : null,
+  };
+}
+
 function categoryToFormValues(category: Category): CreateCategoryPayload {
-  const rawImage: unknown = category.image;
-  const imageUrl =
-    typeof rawImage === "string"
-      ? rawImage
-      : rawImage && typeof rawImage === "object" && "url" in rawImage
-        ? String((rawImage as { url?: unknown }).url ?? "")
-        : "";
+  const image = readCategoryImage(category.image);
 
   return {
     parentId: category.parentId ?? 0,
     title: category.title ?? "",
-    image: imageUrl,
+    image: image.url,
+    imageFileId: image.fileId,
     urlName: category.urlName ?? "",
     icon: category.icon ?? "",
   };
@@ -74,6 +118,7 @@ export default function AdminCategories() {
   const [editing, setEditing] = useState<Category | null>(null);
   const [form, setForm] = useState<CreateCategoryPayload>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [uploading, setUploading] = useState(false);
   const { data, isLoading, error, refetch } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -139,6 +184,35 @@ export default function AdminCategories() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const handleUploadImage = async (file?: File) => {
+    if (!file) return;
+
+    setUploading(true);
+    try {
+      const result: unknown = await fileStore.upload({ file, category: 0 });
+      const uploaded = extractUploadedFile(result);
+
+      if (!uploaded.url) {
+        throw new Error("آدرس فایل در پاسخ پیدا نشد");
+      }
+
+      setForm((current) => ({
+        ...current,
+        image: uploaded.url,
+        imageFileId: uploaded.fileId,
+      }));
+      toast.success("تصویر دسته‌بندی آپلود شد");
+    } catch (uploadError) {
+      toast.error(
+        uploadError instanceof Error
+          ? uploadError.message
+          : "خطا در آپلود تصویر",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
   const setField = <K extends keyof CreateCategoryPayload>(
     field: K,
     value: CreateCategoryPayload[K],
@@ -146,6 +220,8 @@ export default function AdminCategories() {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: "" }));
   };
+
+  const previewUrl = form.image ? getFileUrl(form.image) : "";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -283,21 +359,58 @@ export default function AdminCategories() {
               </div>
 
               <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="category-image">آدرس تصویر</Label>
-                <Input
-                  id="category-image"
-                  dir="ltr"
-                  value={form.image}
-                  onChange={(event) => setField("image", event.target.value)}
-                  placeholder="https://example.com/category.jpg"
-                />
+                <Label htmlFor="category-image">تصویر دسته‌بندی</Label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                  <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border bg-gray-100">
+                    {previewUrl ? (
+                      <Image
+                        src={previewUrl}
+                        alt="پیش‌نمایش تصویر دسته‌بندی"
+                        fill
+                        unoptimized
+                        sizes="80px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <span className="flex size-full items-center justify-center text-xs text-gray-400">
+                        بدون تصویر
+                      </span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <Input
+                      id="category-image"
+                      dir="ltr"
+                      value={form.image}
+                      onChange={(event) => {
+                        setField("image", event.target.value);
+                        setField("imageFileId", null);
+                      }}
+                      placeholder="https://example.com/category.jpg"
+                    />
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium text-gray-700 transition hover:bg-gray-50">
+                      <FaUpload className="h-4 w-4" />
+                      {uploading ? "در حال آپلود..." : "آپلود تصویر"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        disabled={uploading}
+                        onChange={(event) => {
+                          void handleUploadImage(event.target.files?.[0]);
+                          event.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 md:col-span-2">
                 <Button type="button" variant="outline" onClick={resetForm}>
                   انصراف
                 </Button>
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" disabled={saving || uploading}>
                   {saving
                     ? "در حال ذخیره..."
                     : editing
@@ -375,18 +488,26 @@ export default function AdminCategories() {
                     <TableRow key={category.id}>
                       <TableCell>{faNumber(startIndex + index + 1)}</TableCell>
                       <TableCell>
-                        <div
-                          className="flex size-11 items-center justify-center rounded-lg bg-gray-100 bg-cover bg-center"
-                          style={
-                            category.image
-                              ? { backgroundImage: `url(${category.image})` }
-                              : undefined
-                          }
-                        >
-                          {!category.image && (
-                            <FaTag className="text-gray-400" />
-                          )}
-                        </div>
+                        {(() => {
+                          const imageUrl = getFileUrl(
+                            readCategoryImage(category.image).url,
+                          );
+
+                          return (
+                            <div
+                              className="flex size-11 items-center justify-center rounded-lg bg-gray-100 bg-cover bg-center"
+                              style={
+                                imageUrl
+                                  ? { backgroundImage: `url(${imageUrl})` }
+                                  : undefined
+                              }
+                            >
+                              {!imageUrl && (
+                                <FaTag className="text-gray-400" />
+                              )}
+                            </div>
+                          );
+                        })()}
                       </TableCell>
                       <TableCell className="font-medium">
                         {category.title}

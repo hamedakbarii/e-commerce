@@ -8,6 +8,7 @@ const categorySchema = z.object({
     .min(2, "عنوان باید حداقل ۲ کاراکتر باشد")
     .max(100, "عنوان نمی‌تواند بیشتر از ۱۰۰ کاراکتر باشد"),
   image: z.string().trim(),
+  imageFileId: z.number().int().positive().nullable().optional(),
   urlName: z
     .string()
     .trim()
@@ -24,11 +25,13 @@ type CategoryPayload = z.output<typeof categorySchema>;
 
 function toCategoryApiPayload(payload: CategoryPayload) {
   const imageUrl = payload.image || null;
+  const fileId = payload.imageFileId ?? null;
+  const hasImage = Boolean(imageUrl) || fileId !== null;
 
   return {
     parentId: payload.parentId > 0 ? payload.parentId : null,
     title: payload.title,
-    image: imageUrl ? { url: imageUrl, fileId: null } : null,
+    image: hasImage ? { url: imageUrl, fileId } : null,
     urlName: payload.urlName,
     icon: payload.icon || null,
   };
