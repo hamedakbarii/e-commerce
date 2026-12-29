@@ -1,66 +1,87 @@
 import { NextRequest, NextResponse } from "next/server";
+import {
+  bannerSchema,
+  toBannerApiPayload,
+} from "@/app/admin/banner/schema";
 
-const API_URL = process.env.API_URL || "http://apiashop.runasp.net/api";
+const API_URL = process.env.API_URL ?? "http://apiashop.runasp.net/api";
 
-// ===== POST: آپلود فایل =====
-export async function POST(request: NextRequest) {
+function authHeaders(request: NextRequest): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const token = request.cookies.get("auth_token")?.value;
+
+  if (token?.split(".").length === 3) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return headers;
+}
+
+export async function GET(request: NextRequest) {
   try {
-    const formData = await request.formData();
-    const file = formData.get("file") as File;
-    const category = formData.get("category");
-
-    if (!file) {
-      return NextResponse.json(
-        { error: "فایل انتخاب نشده است" },
-        { status: 400 }
-      );
-    }
-
-    // ارسال به API خارجی
-    const formDataToSend = new FormData();
-    formDataToSend.append("file", file);
-    formDataToSend.append("category", String(category));
-
-    const response = await fetch(`${API_URL}/FileStore`, {
-      method: "POST",
-      body: formDataToSend,
+    const response = await fetch(`${API_URL}/Banner${request.nextUrl.search}`, {
+      cache: "no-store",
+      headers: authHeaders(request),
     });
-
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
       return NextResponse.json(
-        { error: data?.message || "خطا در آپلود فایل" },
-        { status: response.status }
+        { error: data?.message ?? "خطا در دریافت بنرها" },
+        { status: response.status },
       );
     }
 
-    return NextResponse.json(data, { status: 201 });
+    return NextResponse.json(data, { status: response.status });
   } catch (error) {
-    console.error("Upload error:", error);
-    return NextResponse.json({ error: "خطا در آپلود فایل" }, { status: 500 });
+    console.error("Error fetching banners:", error);
+    return NextResponse.json(
+      { error: "خطا در دریافت بنرها" },
+      { status: 500 },
+    );
   }
 }
 
-// ===== GET: دریافت لیست فایل‌ها =====
-export async function GET() {
+export async function POST(request: NextRequest) {
   try {
-    const response = await fetch(`${API_URL}/FileStore`);
+    const validation = bannerSchema.safeParse(await request.json());
+
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          error: "اطلاعات بنر معتبر نیست",
+          issues: validation.error.issues,
+        },
+        { status: 400 },
+      );
+    }
+
+    const response = await fetch(`${API_URL}/Banner`, {
+      method: "POST",
+      headers: {
+        ...authHeaders(request),
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(toBannerApiPayload(validation.data)),
+    });
     const data = await response.json().catch(() => null);
 
     if (!response.ok) {
       return NextResponse.json(
-        { error: data?.message || "خطا در دریافت فایل‌ها" },
-        { status: response.status }
+        {
+          error: data?.message ?? "خطا در ایجاد بنر",
+          details: data,
+        },
+        { status: response.status },
       );
     }
 
-    return NextResponse.json(data);
+    return NextResponse.json(data, { status: response.status });
   } catch (error) {
-    console.error("Get files error:", error);
+    console.error("Error creating banner:", error);
     return NextResponse.json(
-      { error: "خطا در دریافت فایل‌ها" },
-      { status: 500 }
+      { error: "خطا در ایجاد بنر" },
+      { status: 500 },
     );
   }
 }

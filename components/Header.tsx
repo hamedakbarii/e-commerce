@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -34,10 +34,14 @@ import { useAuthStore } from "@/store/authStore";
 import { useAuthModalStore } from "@/store/authModalStore";
 import { Button } from "./ui/button";
 import { accountService } from "@/services/accountService";
-import { useFileStoreBanners } from "@/hooks/useFileStore";
+import { useBanners } from "@/hooks/useBanners";
 import { useMegaMenu } from "@/hooks/useMegaMenu";
 import { useGeneralSettings } from "@/hooks/useGeneralSettings";
 import { getFileUrl } from "@/services/fileStoreService";
+import {
+  isBannerVisibleNow,
+  sortBannersByOrder,
+} from "@/services/bannerService";
 import {
   resolveSiteLogo,
   resolveSiteTitle,
@@ -117,8 +121,18 @@ const Header = () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [profileMenuOpen]);
-  const { data: topBarBanners } = useFileStoreBanners(1);
-  const topBarBanner = topBarBanners?.[0];
+  const { data: topBarBanners } = useBanners({
+    Type: 1,
+    PageNumber: 1,
+    PageSize: 50,
+  });
+  const topBarBanner = useMemo(
+    () =>
+      sortBannersByOrder(
+        (topBarBanners ?? []).filter((banner) => isBannerVisibleNow(banner)),
+      )[0],
+    [topBarBanners],
+  );
   const { data: megaMenu } = useMegaMenu();
   const { data: generalSettings } = useGeneralSettings();
   const siteTitle = resolveSiteTitle(generalSettings);
@@ -157,15 +171,29 @@ const Header = () => {
       <div className="w-full bg-rose-600 text-white">
         {topBarBanner ? (
           <div className="relative h-14 w-full overflow-hidden bg-rose-600 sm:h-16 md:h-[72px]">
-            <Image
-              src={getFileUrl(topBarBanner.filePath)}
-              alt="بنر تاپ بار"
-              fill
-              priority
-              unoptimized
-              sizes="100vw"
-              className="object-cover"
-            />
+            {topBarBanner.url ? (
+              <Link href={topBarBanner.url} className="absolute inset-0">
+                <Image
+                  src={getFileUrl(topBarBanner.image)}
+                  alt={topBarBanner.title || "بنر تاپ بار"}
+                  fill
+                  priority
+                  unoptimized
+                  sizes="100vw"
+                  className="object-cover"
+                />
+              </Link>
+            ) : (
+              <Image
+                src={getFileUrl(topBarBanner.image)}
+                alt={topBarBanner.title || "بنر تاپ بار"}
+                fill
+                priority
+                unoptimized
+                sizes="100vw"
+                className="object-cover"
+              />
+            )}
           </div>
         ) : (
           <div className="mx-auto flex min-h-8 max-w-7xl items-center justify-center gap-2 px-4 py-1.5 text-center text-xs sm:justify-between sm:px-6 lg:px-8">

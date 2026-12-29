@@ -18,33 +18,60 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { fileStore, getFileUrl } from "@/services/fileStoreService";
 import {
-  fileStore,
-  FileStoreItem,
-  getFileUrl,
-} from "@/services/fileStoreService";
+  useBanners,
+  useCreateBanner,
+  useDeleteBanner,
+} from "@/hooks/useBanners";
 
 const uploadSchema = z.object({
   file: z.instanceof(File, {
     message: "لطفاً یک فایل انتخاب کنید",
   }),
-  category: z.coerce.number().min(1, "دسته‌بندی را وارد کنید"),
+  category: z.number().int().min(1, "دسته‌بندی را وارد کنید"),
 });
 
 type UploadFormInput = z.input<typeof uploadSchema>;
 type UploadFormValues = z.output<typeof uploadSchema>;
 
+function extractUploadedFile(result: unknown) {
+  const root = (result ?? {}) as Record<string, unknown>;
+  const data = (root.data ?? root) as Record<string, unknown>;
+  const file = (data.file ?? data) as Record<string, unknown>;
+  const rawUrl = file.url ?? file.filePath ?? file.path;
+  const rawId = file.fileId ?? file.id;
+
+  return {
+    url: typeof rawUrl === "string" ? rawUrl : "",
+    fileId:
+      rawId !== null && rawId !== undefined && Number.isFinite(Number(rawId))
+        ? Number(rawId)
+        : null,
+  };
+}
+
 export default function AdminBanner() {
   const [preview, setPreview] = useState<string | null>(null);
-  const [isUploading, setIsUploading] = useState(false);
-  const [banners, setBanners] = useState<FileStoreItem[]>([]);
-  const [loading, setLoading] = useState(false);
 
-  // جلوگیری از درخواست‌های همزمان
-  const isFetchingRef = useRef(false);
-
-  // برای مدیریت URL ساخته شده توسط createObjectURL
   const previewUrlRef = useRef<string | null>(null);
+
+  const {
+    data: topBarBanners = [],
+    isFetching: topBarFetching,
+    refetch: refetchTopBar,
+  } = useBanners({ Type: 1, PageNumber: 1, PageSize: 50 });
+  const {
+    data: sliderBanners = [],
+    isFetching: sliderFetching,
+    refetch: refetchSlider,
+  } = useBanners({ Type: 2, PageNumber: 1, PageSize: 50 });
+
+  const createBanner = useCreateBanner();
+  const deleteBanner = useDeleteBanner();
+
+  const loading = topBarFetching || sliderFetching;
+  const isUploading = createBanner.isPending;
 
   const form = useForm<UploadFormInput, unknown, UploadFormValues>({
     resolver: zodResolver(uploadSchema),
@@ -55,31 +82,7 @@ export default function AdminBanner() {
 
   const selectedFile = form.watch("file");
 
-  const fetchBanners = async () => {
-    // اگر درخواست قبلی هنوز در حال اجراست
-    if (isFetchingRef.current) {
-      return;
-    }
-
-    isFetchingRef.current = true;
-    setLoading(true);
-
-    try {
-      const res = await fileStore.getFiles();
-
-      setBanners(res?.data?.list || []);
-    } catch (error) {
-      console.error("fetchBanners error:", error);
-      toast.error("خطا در دریافت بنرها");
-    } finally {
-      isFetchingRef.current = false;
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchBanners();
-
     return () => {
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
@@ -88,12 +91,15 @@ export default function AdminBanner() {
     };
   }, []);
 
+  const refreshBanners = async () => {
+    await Promise.all([refetchTopBar(), refetchSlider()]);
+  };
+
   const handleFileChange = (file?: File) => {
     if (!file) {
       return;
     }
 
-    // revoke کردن preview قبلی
     if (previewUrlRef.current) {
       URL.revokeObjectURL(previewUrlRef.current);
     }
@@ -131,23 +137,39 @@ export default function AdminBanner() {
     // تاپ بار فقط یک بنر مجاز است.
     if (
       values.category === 1 &&
-      banners.some((banner) => banner.fileStoreCategory === 1)
+      topBarBanners.length > 0
     ) {
       toast.error("فقط یک بنر تاپ بار مجاز است؛ ابتدا بنر موجود را حذف کنید");
       return;
     }
 
-    setIsUploading(true);
-
     try {
-      await fileStore.upload({
+      const uploadResult: unknown = await fileStore.upload({
         file: values.file,
         category: values.category,
       });
+      const uploaded = extractUploadedFile(uploadResult);
 
-      toast.success("آپلود موفق");
+      if (!uploaded.url) {
+        throw new Error("آدرس فایل در پاسخ پیدا نشد");
+      }
 
-      // پاک کردن preview
+      const fileTitle = values.file.name.replace(/\.[^.]+$/, "").trim();
+
+      await createBanner.mutateAsync({
+        title: fileTitle.length >= 2 ? fileTitle : "بنر",
+        description: "",
+        imageUrl: uploaded.url,
+        imageFileId: uploaded.fileId,
+        url: "",
+        order: 0,
+        startDate: "",
+        endDate: "",
+        type: values.category,
+      });
+
+      toast.success("بنر با موفقیت ثبت شد");
+
       if (previewUrlRef.current) {
         URL.revokeObjectURL(previewUrlRef.current);
         previewUrlRef.current = null;
@@ -155,23 +177,19 @@ export default function AdminBanner() {
 
       setPreview(null);
 
-      // reset فرم
       form.reset({
         category: values.category,
       });
-
-      // دریافت مجدد لیست
-      await fetchBanners();
     } catch (error) {
       console.error("upload error:", error);
-      toast.error("خطا در آپلود");
-    } finally {
-      setIsUploading(false);
+      toast.error(
+        error instanceof Error ? error.message : "خطا در ثبت بنر",
+      );
     }
   };
 
   const handleDelete = async (id: number) => {
-    if (loading) {
+    if (loading || deleteBanner.isPending) {
       return;
     }
 
@@ -182,36 +200,19 @@ export default function AdminBanner() {
     }
 
     try {
-      await fileStore.deleteFile(id);
+      await deleteBanner.mutateAsync(id);
 
       toast.success("بنر حذف شد");
-
-      // حذف مستقیم از state
-      setBanners((prev) => prev.filter((banner) => banner.id !== id));
     } catch (error) {
       console.error("delete error:", error);
-      toast.error("خطا در حذف بنر");
+      toast.error(
+        error instanceof Error ? error.message : "خطا در حذف بنر",
+      );
     }
   };
-
-  const getImageUrl = (path: string) => {
-    if (!path) {
-      return "/placeholder.jpg";
-    }
-
-    return getFileUrl(path);
-  };
-
-  const topBarBanners = banners.filter(
-    (banner) => banner.fileStoreCategory === 1,
-  );
 
   const selectedCategory = Number(form.watch("category"));
   const topBarFull = selectedCategory === 1 && topBarBanners.length > 0;
-
-  const sliderBanners = banners.filter(
-    (banner) => banner.fileStoreCategory === 2,
-  );
 
   return (
     <div className="space-y-6">
@@ -227,7 +228,7 @@ export default function AdminBanner() {
           type="button"
           variant="outline"
           size="sm"
-          onClick={fetchBanners}
+          onClick={refreshBanners}
           disabled={loading}
         >
           <RefreshCw
@@ -266,8 +267,8 @@ export default function AdminBanner() {
                     className="group relative aspect-3/1 overflow-hidden rounded-lg border"
                   >
                     <img
-                      src={getImageUrl(banner.filePath)}
-                      alt="بنر تاپ بار"
+                      src={getFileUrl(banner.image)}
+                      alt={banner.title || "بنر تاپ بار"}
                       className="h-full w-full object-cover"
                       onError={(event) => {
                         const img = event.currentTarget;
@@ -282,13 +283,14 @@ export default function AdminBanner() {
 
                     <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition group-hover:opacity-100">
                       <span className="rounded bg-black/50 px-2 py-1 text-xs text-white">
-                        {banner.isActive ? "فعال" : "غیرفعال"}
+                        {banner.status !== false ? "فعال" : "غیرفعال"}
                       </span>
 
                       <Button
                         type="button"
                         variant="destructive"
                         size="sm"
+                        disabled={deleteBanner.isPending}
                         onClick={() => handleDelete(banner.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -328,8 +330,8 @@ export default function AdminBanner() {
                     className="group relative aspect-3/1 overflow-hidden rounded-lg border"
                   >
                     <img
-                      src={getImageUrl(banner.filePath)}
-                      alt="بنر اسلایدر"
+                      src={getFileUrl(banner.image)}
+                      alt={banner.title || "بنر اسلایدر"}
                       className="h-full w-full object-cover"
                       onError={(event) => {
                         const img = event.currentTarget;
@@ -344,13 +346,14 @@ export default function AdminBanner() {
 
                     <div className="absolute inset-0 flex items-center justify-center gap-2 bg-black/50 opacity-0 transition group-hover:opacity-100">
                       <span className="rounded bg-black/50 px-2 py-1 text-xs text-white">
-                        {banner.isActive ? "فعال" : "غیرفعال"}
+                        {banner.status !== false ? "فعال" : "غیرفعال"}
                       </span>
 
                       <Button
                         type="button"
                         variant="destructive"
                         size="sm"
+                        disabled={deleteBanner.isPending}
                         onClick={() => handleDelete(banner.id)}
                       >
                         <Trash2 className="h-4 w-4" />
@@ -415,6 +418,7 @@ export default function AdminBanner() {
               <label className="text-sm font-medium">تصویر</label>
 
               <Input
+                className="mt-1"
                 type="file"
                 accept="image/*"
                 onChange={(event) => handleFileChange(event.target.files?.[0])}

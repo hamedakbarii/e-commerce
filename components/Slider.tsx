@@ -10,13 +10,27 @@ import {
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { useFileStoreBanners } from "@/hooks/useFileStore";
+import { useBanners } from "@/hooks/useBanners";
 import { getFileUrl } from "@/services/fileStoreService";
-import { useEffect, useState } from "react";
+import {
+  isBannerVisibleNow,
+  sortBannersByOrder,
+} from "@/services/bannerService";
+import { useEffect, useMemo, useState } from "react";
 
 export function Slider() {
-  const { data: banners, isLoading } = useFileStoreBanners(2);
-  const slides = banners ?? [];
+  const { data: banners, isLoading } = useBanners({
+    Type: 2,
+    PageNumber: 1,
+    PageSize: 50,
+  });
+  const slides = useMemo(
+    () =>
+      sortBannersByOrder(
+        (banners ?? []).filter((banner) => isBannerVisibleNow(banner)),
+      ),
+    [banners],
+  );
   const hasMultipleSlides = slides.length > 1;
 
   const [api, setApi] = useState<CarouselApi>();
@@ -74,13 +88,13 @@ export function Slider() {
           {slides.map((banner) => (
             <CarouselItem key={banner.id} className="pl-0">
               <Link
-                href="/products"
+                href={banner.url || "/products"}
                 className="relative block aspect-[24/5] w-full overflow-hidden bg-rose-50"
-                aria-label="بنر اسلایدر"
+                aria-label={banner.title || "بنر اسلایدر"}
               >
                 <Image
-                  src={getFileUrl(banner.filePath)}
-                  alt="بنر اسلایدر"
+                  src={getFileUrl(banner.image)}
+                  alt={banner.title || "بنر اسلایدر"}
                   fill
                   priority={banner.id === slides[0].id}
                   unoptimized
