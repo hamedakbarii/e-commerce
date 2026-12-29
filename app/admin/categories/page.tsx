@@ -29,7 +29,11 @@ import {
   useCreateCategory,
   useUpdateCategory,
 } from "@/hooks/useCategories";
-import { extractCategories } from "@/services/categoryService";
+import {
+  categoryService,
+  extractCategories,
+  extractCategory,
+} from "@/services/categoryService";
 import { fileStore, getFileUrl } from "@/services/fileStoreService";
 import {
   Pagination,
@@ -114,6 +118,7 @@ export default function AdminCategories() {
   const [form, setForm] = useState<CreateCategoryPayload>(emptyForm);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [uploading, setUploading] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const { data, isLoading, error, refetch } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
@@ -169,13 +174,34 @@ export default function AdminCategories() {
     setErrors({});
     setEditing(null);
     setShowForm(false);
+    setLoadingEdit(false);
   };
 
-  const startEdit = (category: Category) => {
+  const startEdit = async (category: Category) => {
     setEditing(category);
     setForm(categoryToFormValues(category));
     setErrors({});
     setShowForm(true);
+    setLoadingEdit(true);
+
+    try {
+      const response = await categoryService.getCategory(category.id);
+      const freshCategory = extractCategory(response);
+
+      if (!freshCategory) {
+        throw new Error("اطلاعات دسته‌بندی دریافت نشد");
+      }
+
+      setForm(categoryToFormValues(freshCategory));
+    } catch (fetchError) {
+      toast.error(
+        fetchError instanceof Error
+          ? fetchError.message
+          : "خطا در دریافت اطلاعات دسته‌بندی",
+      );
+    } finally {
+      setLoadingEdit(false);
+    }
   };
 
   const handleUploadImage = async (file?: File) => {
@@ -379,7 +405,7 @@ export default function AdminCategories() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => startEdit(category)}
+                          onClick={() => void startEdit(category)}
                         >
                           <FaEdit />
                           ویرایش
@@ -493,7 +519,7 @@ export default function AdminCategories() {
                 <button
                   type="button"
                   aria-label="بستن"
-                  disabled={saving || uploading}
+                  disabled={saving || uploading || loadingEdit}
                   className="flex size-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
                 >
                   <FaTimes className="h-4 w-4" />
@@ -501,6 +527,12 @@ export default function AdminCategories() {
               </Dialog.Close>
             </div>
 
+            {loadingEdit ? (
+              <div className="flex h-48 flex-col items-center justify-center gap-2 text-gray-500">
+                <div className="inline-block size-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                <p className="text-sm">در حال دریافت اطلاعات دسته‌بندی...</p>
+              </div>
+            ) : (
             <form
               onSubmit={handleSubmit}
               className="mt-5 grid gap-5 md:grid-cols-2"
@@ -627,6 +659,7 @@ export default function AdminCategories() {
                 </Button>
               </div>
             </form>
+            )}
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

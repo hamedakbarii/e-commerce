@@ -19,6 +19,33 @@ export function extractCategories(response: unknown): Category[] {
   return [];
 }
 
+export function extractCategory(response: unknown): Category | null {
+  if (!response || typeof response !== "object") return null;
+
+  const result = response as {
+    data?: Category | { data?: Category };
+    id?: number;
+  };
+
+  const candidate =
+    result.data && typeof result.data === "object"
+      ? "data" in result.data && result.data.data
+        ? result.data.data
+        : result.data
+      : result;
+
+  if (
+    candidate &&
+    typeof candidate === "object" &&
+    "id" in candidate &&
+    typeof candidate.id === "number"
+  ) {
+    return candidate as Category;
+  }
+
+  return null;
+}
+
 async function getErrorMessage(response: Response) {
   const body = await response.json().catch(() => null);
 
@@ -28,6 +55,17 @@ async function getErrorMessage(response: Response) {
 export const categoryService = {
   getCategories: async () => {
     const response = await fetch("/api/Category");
+
+    if (!response.ok) {
+      throw new Error(await getErrorMessage(response));
+    }
+
+    return response.json();
+  },
+  getCategory: async (id: number) => {
+    const response = await fetch(`/api/Category/${id}`, {
+      cache: "no-store",
+    });
 
     if (!response.ok) {
       throw new Error(await getErrorMessage(response));

@@ -30,7 +30,9 @@ export const useUpdateCategory = () => {
       id: number;
       payload: CreateCategoryPayload;
     }) => categoryService.updateCategory(id, payload),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["categories"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["categories"] });
+      queryClient.invalidateQueries({ queryKey: ["category"] });
+    },
   });
 };

@@ -19,6 +19,40 @@ function authHeaders(request: NextRequest): Record<string, string> {
   return headers;
 }
 
+export async function GET(request: NextRequest, { params }: Ctx) {
+  const { id } = await params;
+
+  if (!/^\d+$/.test(id)) {
+    return NextResponse.json(
+      { error: "شناسه دسته‌بندی معتبر نیست" },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const response = await fetch(`${API_URL}/Category/${id}`, {
+      cache: "no-store",
+      headers: authHeaders(request),
+    });
+    const data = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: data?.message ?? "خطا در دریافت دسته‌بندی" },
+        { status: response.status },
+      );
+    }
+
+    return NextResponse.json(data, { status: response.status });
+  } catch (error) {
+    console.error("Error fetching category:", error);
+    return NextResponse.json(
+      { error: "خطا در دریافت دسته‌بندی" },
+      { status: 500 },
+    );
+  }
+}
+
 export async function PUT(request: NextRequest, { params }: Ctx) {
   const { id } = await params;
 

@@ -38,6 +38,41 @@ export const getFileUrl = (value: unknown) => {
   return `/api/FileStore/file/${segments.join("/")}`;
 };
 
+function extractUploadErrorMessage(data: unknown) {
+  if (!data || typeof data !== "object") return null;
+
+  const body = data as {
+    message?: unknown;
+    errors?: unknown;
+    error?: unknown;
+  };
+
+  if (Array.isArray(body.errors)) {
+    const messages = body.errors
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const message = (item as { message?: unknown }).message;
+          return typeof message === "string" ? message.trim() : "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+
+    if (messages.length > 0) return messages.join(" | ");
+  }
+
+  if (typeof body.message === "string" && body.message.trim()) {
+    return body.message.trim();
+  }
+
+  if (typeof body.error === "string" && body.error.trim()) {
+    return body.error.trim();
+  }
+
+  return null;
+}
+
 export const fileStore = {
   // دریافت لیست
   getFiles: async () => {
@@ -59,7 +94,7 @@ export const fileStore = {
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
-      throw new Error(data?.message ?? "خطا در آپلود فایل");
+      throw new Error(extractUploadErrorMessage(data) ?? "خطا در آپلود فایل");
     }
 
     return data;

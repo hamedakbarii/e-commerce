@@ -41,8 +41,10 @@ export async function POST(req: NextRequest) {
       method: "POST",
       body: formData,
     });
-    const data = await res.json();
-    return NextResponse.json(data);
+    const data = await res.json().catch(() => null);
+    return NextResponse.json(data ?? { message: "خطا در آپلود فایل" }, {
+      status: res.status,
+    });
   } catch {
     return NextResponse.json({ error: "خطا" }, { status: 500 });
   }
