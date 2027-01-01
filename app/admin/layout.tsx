@@ -17,6 +17,7 @@ import {
   FaBookmark,
   FaQuestionCircle,
   FaCrown,
+  FaStore,
   FaPalette,
   FaCog,
 } from "@/components/Icons";
@@ -53,6 +54,7 @@ export default function AdminLayout({
     { name: "محصولات", href: "/admin/products", icon: FaBox },
     { name: "دسته‌بندی‌ها", href: "/admin/categories", icon: FaTag },
     { name: "برندها", href: "/admin/brands", icon: FaCrown },
+    { name: "شرکت‌ها", href: "/admin/companies", icon: FaStore },
     { name: "رنگ‌ها", href: "/admin/colors", icon: FaPalette },
     { name: "ویژگی‌های محصول", href: "/admin/product-features", icon: FaCog },
     { name: "مقالات", href: "/admin/articles", icon: FaBookmark },

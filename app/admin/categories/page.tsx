@@ -209,7 +209,7 @@ export default function AdminCategories() {
 
     setUploading(true);
     try {
-      const result: unknown = await fileStore.upload({ file, category: 0 });
+      const result: unknown = await fileStore.upload({ file, category: 3 });
       const uploaded = extractUploadedFile(result);
 
       if (!uploaded.url) {
